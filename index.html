@@ -8168,7 +8168,7 @@ function cleanCfg(){
   cfg.dir=cfg.dir==="w2s"?"w2s":"s2w";cfg.order=!!cfg.order;
   cfg.target=Math.max(1,Math.round(+cfg.target)||10000);cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;
   cfg.rev=Math.max(1,Math.round(+cfg.rev)||2);cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);cfg.missDef=Math.min(9999,Math.max(1,Math.round(+cfg.missDef)||3));cfg.missDefOn=cfg.missDefOn!==false;if(cfg.orient!=="portrait"&&cfg.orient!=="landscape")cfg.orient="auto";cfg.r3On=cfg.r3On!==false;cfg.miss3=Math.min(9999,Math.max(1,Math.round(+cfg.miss3)||8));cfg.missW=Math.min(9999,Math.max(1,Math.round(+cfg.missW)||cfg.miss));cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);
-  cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));
+  cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));cfg.dimg=Math.min(400,Math.max(20,Math.round(+cfg.dimg)||100));
   cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean}
 function T(){return R.run?R.target:cfg.target}
 window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,sheet:sheetOn()}};
@@ -8263,7 +8263,7 @@ function css2(){return [
 '.rl-dbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rl-dbtns button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:42px;padding:0 18px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}',
 '.rl-dwords{max-width:560px;font-size:20px;font-weight:700;line-height:1.7;margin-top:8px;opacity:.95}.rl-dwords span{opacity:.55}.rl-dwords span.r{opacity:1;color:#3dffa0}.rl-dwords span{cursor:pointer;padding:2px 4px;border-radius:8px}.rl-dwords span.s{background:#8a3dff;color:#fff;opacity:1}',
 '.rl-dstroke{background:#fff;color:#111;border-radius:18px;padding:10px 14px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0008}.rl-dstroke img{width:100%;height:calc(var(--rl-img,100)*.4vh);height:calc(var(--rl-img,100)*.4dvh);object-fit:contain}.rl-dstroke b{font-size:22px}.rl-dnow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}.rl-dnow .rl-dstroke{flex:1 1 320px;max-width:min(96vw,1600px);padding:8px 10px}.rl-dnow .rl-dstroke img{height:calc(var(--rl-img,100)*.5vh);height:calc(var(--rl-img,100)*.5dvh)}.rl-dnow:has(.rl-dstroke+.rl-dstroke) .rl-dstroke img{height:calc(var(--rl-img,100)*.36vh);height:calc(var(--rl-img,100)*.36dvh)}#rlDictRow button{flex:none}',
-'',
+'.rl-dhead{position:sticky;top:var(--rl-pad,120px);z-index:3;width:100%;max-width:1200px;box-sizing:border-box;background:#0b0b14ee;border:1px solid #ffffff22;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}#rlDict .rl-dhead .rl-dbig{font-size:26px;margin:0}#rlDict .rl-dhead .rl-dstate{margin:0;font-size:17px}.rl-dsize{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.rl-dsize input{width:min(46vw,240px)}.rl-dsize button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:38px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}.rl-dsize span{font-weight:800;min-width:48px}.rl-dbtns button.hot{background:#3dffa0;color:#06281a;border-color:#3dffa0}.rl-dstrip{width:100%;max-width:1600px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;align-items:flex-start;margin-top:4px}.rl-ditem{background:#fff;color:#111;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 20px #0006;max-width:100%}.rl-ditem img{height:calc(var(--rl-dimg,100)*.14vh);height:calc(var(--rl-dimg,100)*.14dvh);width:auto;max-width:100%;object-fit:contain;display:block}.rl-ditem b{font-size:13px;opacity:.75}.rl-ditem i{font-size:12px;opacity:.6;padding:8px}',
 '#rlSV{display:none;position:fixed;inset:0;z-index:30;background:#0b0b14;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 24px;box-sizing:border-box}#rlSV.on{display:block}',
 '#rlSV .sv-h{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 2px;background:#0b0b14ee;font-weight:900;font-size:18px}',
 '#rlSV .sv-h button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:40px;padding:0 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}',
@@ -8336,7 +8336,7 @@ function boot(){
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
   '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span></div>'+
-  '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v18</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
+  '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
   '<div class="rl-row"><span id="rlClock"></span><span id="rlBatt"></span><span id="rlPace"></span></div>'+
@@ -8345,7 +8345,7 @@ function boot(){
   $("rlQuit").onclick=quit;
   (function(){var box=$("rlWpm"),h="";for(var w=10;w<=120;w+=10)h+='<button type="button" data-w="'+w+'" title="Dictation '+w+' words per minute">'+w+'</button>';box.innerHTML=h;
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
-  function bump(d){cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
+  function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
   $("rlSet").onclick=svOpen;
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
@@ -8365,7 +8365,8 @@ function boot(){
     var sp=e.target.closest?e.target.closest("span[data-i]"):null;
     if(sp){var x=D.cur[+sp.getAttribute("data-i")];D.sel=(D.sel===x)?null:x;dictPaint();return}
     if(!b)return;var a=b.getAttribute("data-d");
-    if(a==="pause")dictPause();else if(a==="show"){D.show=!D.show;dictPaint()}else if(a==="stroke"){D.strokes=!D.strokes;dictPaint()}else if(a==="stop")dictStop(true)};
+    if(a==="pause")dictPause();else if(a==="show"){D.show=!D.show;dictPaint()}else if(a==="stroke"){D.strokes=!D.strokes;dictPaint()}else if(a==="restart")dictRestart();else if(a==="sm")bumpD(-20);else if(a==="sp")bumpD(20);else if(a==="stop")dictStop(true)};
+  $("rlDict").addEventListener("input",function(e){var t=e.target;if(t&&t.id==="rlDSize"){cfg.dimg=+t.value;saveCfg();vars();syncSize()}});
   $("rlPause").onclick=togglePause;$("rlRestart").onclick=restartSet;$("rlNext").onclick=nextRound;$("rlPrev").onclick=prevRound;$("rlPaused").onclick=togglePause;
   $("rlOrd").onclick=function(){cfg.order=!cfg.order;saveCfg();toast(cfg.order?"In order (from next round)":"Random (from next round)");hud()};
   (function(){var box=$("rlMissQ"),h="";for(var q=1;q<=8;q++)h+='<button type="button" data-s="'+q+'" title="Auto-miss '+q+' s">'+q+'</button>';box.innerHTML=h;
@@ -8429,7 +8430,7 @@ function onKey(e){
   if(ED.on){var tg=e.target&&e.target.tagName;if(e.key==="Escape"){edClose();e.preventDefault()}else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){edSave();e.preventDefault()}if(!/INPUT|TEXTAREA/.test(tg||"")||e.key==="Escape")e.stopImmediatePropagation();return}
   if(SV.on){if(e.key==="Escape"||e.key==="v"||e.key==="V"){svClose();e.preventDefault()}e.stopImmediatePropagation();return}
   if((e.key==="v"||e.key==="V")&&!e.ctrlKey&&!e.metaKey&&!e.altKey){svOpen();e.stopImmediatePropagation();e.preventDefault();return}
-  if(D.on){var kk=e.key,hd=true;if(kk==="Escape")dictStop(true);else if(kk==="p"||kk==="P"||kk===" "||kk==="Enter")dictPause();else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}
+  if(D.on){var kk=e.key,hd=true;if(kk==="Escape")dictStop(true);else if(kk==="p"||kk==="P"||kk===" "||kk==="Enter")dictPause();else if(kk==="r"||kk==="R"){if(D.done)dictRestart()}else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}
   var k=e.key,u=true;
   if(k==="Escape")quit();
   else if(k==="ArrowDown"||k==="PageDown")go(1);else if(k==="ArrowUp"||k==="PageUp")go(-1);
@@ -8528,7 +8529,7 @@ function openSheet(mode){
   else{$("rlStart").onclick=function(){if(!cfg.file){alert("Pick a file");return}closeSheet(true);startNew()};$("rlCancel").onclick=function(){closeSheet(true);closeReels()};if($("rlResume"))$("rlResume").onclick=function(){closeSheet(true);resume()}}
 }
 function closeSheet(skip){var sh=$("rlSheet");sh.classList.remove("on");sh.innerHTML="";sh.style.background="";if(R.open&&!skip)arm()}
-function vars(){var r=$("rlRoot");r.style.setProperty("--rl-txt",cfg.txt);r.style.setProperty("--rl-img",cfg.img)}
+function vars(){var r=$("rlRoot");r.style.setProperty("--rl-txt",cfg.txt);r.style.setProperty("--rl-img",cfg.img);r.style.setProperty("--rl-dimg",cfg.dimg)}
 
 // ---------- game flow ----------
 function playable(f){return (f.s2w||0)>0||(f.w2s||0)>0}
@@ -8644,17 +8645,22 @@ function speakCur(auto){
   if(!sayOne(sayText(it,!!R.rev[R.idx]))&&!auto)toast("Reveal first to hear the word")}
 
 // ---------- Dictation: read the whole set as one passage at a chosen speed (words per minute), then shuffle and repeat ----------
-var D={strokes:true,curG:null,on:false,wpm:0,slot:6000,ent:[],cur:[],groups:[],gi:0,said:0,total:0,round:1,nextAt:0,t:null,paused:false,pz:0,gap:0,show:false,key:""};
+var D={strokes:true,curG:null,on:false,wpm:0,slot:6000,ent:[],cur:[],groups:[],gi:0,said:0,total:0,round:1,nextAt:0,t:null,paused:false,pz:0,gap:0,show:false,key:"",shown:[],pend:null,done:false,sel:null};
 function sig(a){return a.map(function(x){return x.t}).join("\u0001")}
 function syncWpm(){var b=$("rlWpm");if(!b)return;[].forEach.call(b.querySelectorAll("button"),function(x){x.classList.toggle("on",D.on&&+x.getAttribute("data-w")===D.wpm)})}
+function syncSize(){var s=$("rlDSize"),v=$("rlDSizeV");if(s)s.value=cfg.dimg;if(v)v.textContent=cfg.dimg+"%"}
+function bumpD(d){cfg.dimg=Math.min(400,Math.max(20,Math.round(cfg.dimg/10)*10+d));saveCfg();vars();syncSize();toast("Stroke size "+cfg.dimg+"%",900)}
 // Build one round: the set's words joined into one passage, cut into small groups that are spoken one after another on a time line.
+// Each group also remembers which words end inside it. Those strokes are shown after the group has been read.
 function dictLoad(){
   var e=D.ent.slice();
   if(!cfg.order&&e.length>1){var prev=sig(D.cur||[]),k=0;do{shuf(e)}while(sig(e)===prev&&++k<8)}
-  D.cur=e;var tk=[];e.forEach(function(x){x.t.split(" ").forEach(function(s){if(s)tk.push({s:s,e:x})})});
+  D.cur=e;var tk=[];e.forEach(function(x){x.t.split(" ").forEach(function(s){if(s){x._li=tk.length;tk.push({s:s,e:x})}})});
   var g=Math.max(1,Math.ceil(1500/D.slot)),gs=[];
-  for(var i=0;i<tk.length;i+=g){var part=tk.slice(i,i+g),es=[];part.forEach(function(q){if(es.indexOf(q.e)<0)es.push(q.e)});gs.push({t:part.map(function(q){return q.s}).join(" "),n:part.length,es:es})}
-  D.groups=gs;D.gi=0;D.said=0;D.total=tk.length;D.curG=null}
+  for(var i=0;i<tk.length;i+=g){var part=tk.slice(i,i+g),es=[],fin=[];
+    part.forEach(function(q){if(es.indexOf(q.e)<0){es.push(q.e);if(q.e._li<i+g)fin.push(q.e)}});
+    gs.push({t:part.map(function(q){return q.s}).join(" "),n:part.length,es:es,fin:fin})}
+  D.groups=gs;D.gi=0;D.said=0;D.total=tk.length;D.curG=null;D.shown=[];D.pend=null;D.done=false;D.gap=0}
 function dictStart(w){
   if(!R.open||!R.run||sheetOn()){toast("Start a set first");return}
   var fid=R.fl[R.fi],ids=(R.sets||[])[R.si]||[],map={};
@@ -8665,7 +8671,7 @@ function dictStart(w){
   D.on=true;D.wpm=w;D.slot=60000/w;D.ent=ent;D.key=fid+"|"+R.si;D.round=1;D.paused=false;D.pz=0;D.gap=0;D.cur=[];
   D.sel=null;dictLoad();D.nextAt=Date.now()+1500;
   clearInterval(D.t);D.t=setInterval(dictTick,100);
-  syncWpm();dictPaint();tone(660,.1,"triangle");
+  syncWpm();dictBuild();dictPaint();tone(660,.1,"triangle");
   toast("🎙 "+w+" words/min · "+D.total+" words",2200)}
 function dictStop(back){
   if(!D.on)return;
@@ -8673,40 +8679,77 @@ function dictStop(back){
   var o=$("rlDict");if(o){o.classList.remove("on");o.innerHTML=""}
   syncWpm();
   if(back){toast("Dictation stopped · back to cards",1500);if(R.run)onActive()}}
+// the round is over: only a tap on Restart (or the R key) reads it again
+function dictRestart(){
+  if(!D.on)return;
+  silence();D.round++;D.pz=0;D.sel=null;dictLoad();D.nextAt=Date.now()+1500;
+  tone(660,.1,"triangle");tone(990,.15,"triangle",.08,.1);
+  dictPaint();
+  toast((cfg.order?"🔢 Round "+D.round+" · in order":"🔀 Round "+D.round+" · shuffled"),1800)}
 function dictPause(){if(!D.on)return;togglePause()}
 // the set changed (next / previous round, new game): follow it at the same speed
 function dictSync(){if(!D.on)return;var key=R.fl[R.fi]+"|"+R.si;if(key===D.key)dictPaint();else dictStart(D.wpm)}
+// a group has been read: now its strokes join the line on screen, in the order they were read
+function dictReveal(g){
+  g.fin.forEach(function(x){if(D.shown.indexOf(x)<0)D.shown.push(x)});
+  dictPaint(true)}
 function dictTick(){
   if(!D.on)return;
   var now=Date.now();
   if(R.paused||D.paused||sheetOn()){if(!D.pz){D.pz=now;silence()}return}
-  if(D.pz){D.nextAt+=now-D.pz;D.pz=0;dictPaint()}
+  if(D.pz){var d=now-D.pz;D.nextAt+=d;if(D.pend)D.pend.at+=d;D.pz=0;dictPaint()}
+  var a=A();
+  if(D.pend){
+    var age=now-D.pend.at,rd=a&&a.reading&&a.reading();
+    if(age>=2500||(age>=400&&!rd)){var pg=D.pend.g;D.pend=null;dictReveal(pg)}}
+  if(D.done)return;
   if(now<D.nextAt)return;
   if(D.gi>=D.groups.length){
-    // round finished: short pause, then shuffle the words and read them again
-    if(!D.gap){D.gap=1;D.curG=null;D.nextAt=now+3500;tone(784,.2,"triangle",.08);tone(523,.25,"triangle",.08,.2);dictPaint();return}
-    D.gap=0;D.round++;dictLoad();D.nextAt=now+700;tone(660,.1,"triangle");tone(990,.15,"triangle",.08,.1);dictPaint();
-    toast((cfg.order?"🔢 Round "+D.round+" · in order":"🔀 Round "+D.round+" · shuffled"),1800);return}
-  var a=A();if(a&&a.reading&&a.reading()&&now<D.nextAt+4000)return;   // let the previous words finish
+    // the last words are read: stop here and wait for the learner to restart
+    if(D.pend)return;
+    D.done=true;D.curG=null;tone(784,.2,"triangle",.08);tone(523,.25,"triangle",.08,.2);dictPaint(true);return}
+  if(a&&a.reading&&a.reading()&&now<D.nextAt+4000)return;   // let the previous words finish
+  if(D.pend){var og=D.pend.g;D.pend=null;dictReveal(og)}
   var g=D.groups[D.gi];
   if(a&&a.speak)a.speak(g.t);
   D.curG=g;D.said+=g.n;D.gi++;D.nextAt=Math.max(D.nextAt+g.n*D.slot,now+300);
+  D.pend={g:g,at:now};
   dictPaint()}
-function dictPaint(){
+// the screen is built once; after that only the changing parts are updated, so the strokes never flicker
+function dictBuild(){
+  var o=$("rlDict");if(!o)return;o.classList.add("on");
+  o.innerHTML='<div class="rl-dhead"><div class="rl-dbig" id="rlDBig"></div><div class="rl-dinfo" id="rlDInfo"></div>'+
+    '<div class="rl-dbar"><i id="rlDBar"></i></div><div class="rl-dinfo" id="rlDRead"></div>'+
+    '<div class="rl-dstate" id="rlDState"></div>'+
+    '<div class="rl-dbtns"><button type="button" class="hot" data-d="restart" id="rlDRestart" style="display:none">🔁 Restart</button><button type="button" data-d="pause"></button><button type="button" data-d="show"></button><button type="button" data-d="stroke"></button><button type="button" data-d="stop">■ Stop</button></div>'+
+    '<div class="rl-dsize"><button type="button" data-d="sm" title="Smaller strokes">🖼 −</button><input type="range" id="rlDSize" min="20" max="400" step="10" value="'+cfg.dimg+'" title="Stroke size"><button type="button" data-d="sp" title="Bigger strokes">🖼 +</button><span id="rlDSizeV"></span></div></div>'+
+    '<div class="rl-dstrip" id="rlDStrip"></div><div id="rlDWords" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>';
+  syncSize()}
+function dictPaint(grow){
   var o=$("rlDict");if(!o||!D.on)return;
+  if(!$("rlDStrip"))dictBuild();
   o.classList.add("on");
-  var n=Math.max(1,(R.sets||[]).length),pct=D.total?Math.round(D.said/D.total*100):0,
-  st=D.gap?"Round "+D.round+" finished"+(cfg.order?" · again in order…":" · shuffling…"):"🎧 Listening · write it down",
-  cum=0,wl="",pl="";
-  if(D.strokes&&D.curG)pl='<div class="rl-dnow">'+D.curG.es.map(function(x){return'<div class="rl-dstroke"><b>'+esc(x.t)+'</b>'+(x.img?'<img alt="stroke" src="'+esc(x.img)+'">':'<i>no stroke</i>')+'</div>'}).join("")+'</div>';
+  var n=Math.max(1,(R.sets||[]).length),pct=D.total?Math.round(D.said/D.total*100):0,q=function(s){return o.querySelector(s)};
+  $("rlDBig").textContent="🎙 "+D.wpm+" words/min";
+  $("rlDInfo").textContent=(R.fileName?R.fileName+" · ":"")+"Set "+(R.si+1)+" / "+n+" · "+D.total+" words · Round "+D.round+(cfg.order?" (in order)":" (shuffled)");
+  $("rlDBar").style.width=pct+"%";
+  $("rlDRead").textContent=D.said+" / "+D.total+" words read · "+D.shown.length+" strokes shown";
+  $("rlDState").textContent=D.done?"✅ Round "+D.round+" finished · check your writing, then restart":(R.paused?"⏸ Paused":"🎧 Listening · write it down");
+  $("rlDRestart").style.display=D.done?"":"none";
+  q('[data-d="pause"]').textContent=R.paused?"▶ Resume":"⏸ Pause";
+  q('[data-d="show"]').textContent=D.show?"🙈 Hide words":"👁 Show words";
+  q('[data-d="stroke"]').textContent=D.strokes?"✏ Hide strokes":"✏ Show strokes";
+  // strokes: one after another, side by side, in the order the words were read
+  var st=$("rlDStrip");st.style.display=D.strokes?"":"none";
+  if(st.children.length>D.shown.length)st.innerHTML="";
+  for(var i=st.children.length;i<D.shown.length;i++){var x=D.shown[i],d=document.createElement("div");d.className="rl-ditem";
+    d.innerHTML=(x.img?'<img alt="stroke" src="'+esc(x.img)+'">':'<i>no stroke</i>')+'<b>'+esc(x.t)+'</b>';st.appendChild(d)}
+  if(grow&&D.strokes&&st.lastElementChild&&st.lastElementChild.scrollIntoView){try{st.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}}
+  var wl="",cum=0;
   if(D.show){
     if(D.sel)wl+='<div class="rl-dstroke"><b>'+esc(D.sel.t)+'</b>'+(D.sel.img?'<img alt="stroke" src="'+esc(D.sel.img)+'">':'<i>no stroke for this word</i>')+'</div>';
     wl+='<div class="rl-dwords">'+D.cur.map(function(x,i){cum+=x.n;return'<span data-i="'+i+'" class="'+(cum<=D.said?"r":"")+(x===D.sel?" s":"")+'">'+esc(x.t)+'</span>'}).join(" · ")+'</div><div class="rl-dinfo">tap a word to see its stroke</div>'}
-  o.innerHTML='<div class="rl-dbig">🎙 '+D.wpm+'</div><div class="rl-dinfo">words per minute</div>'+pl+
-    '<div class="rl-dinfo">'+(R.fileName?esc(R.fileName)+" · ":"")+"Set "+(R.si+1)+" / "+n+" · "+D.total+" words · Round "+D.round+(cfg.order?" (in order)":" (shuffled)")+'</div>'+
-    '<div class="rl-dbar"><i style="width:'+pct+'%"></i></div><div class="rl-dinfo">'+D.said+" / "+D.total+' words read</div>'+
-    '<div class="rl-dstate">'+st+'</div>'+
-    '<div class="rl-dbtns"><button type="button" data-d="pause">'+(R.paused?"▶ Resume":"⏸ Pause")+'</button><button type="button" data-d="show">'+(D.show?"🙈 Hide words":"👁 Show words")+'</button><button type="button" data-d="stroke">'+(D.strokes?"✏ Hide strokes":"✏ Show strokes")+'</button><button type="button" data-d="stop">■ Stop</button></div>'+wl}
+  $("rlDWords").innerHTML=wl}
 
 // ---------- Set view: every stroke and word of the current set on one full screen ----------
 var SV={on:false,paused:false};
