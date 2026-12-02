@@ -9176,7 +9176,6 @@ function audPrep(){
       a.__end=stopAt||0;
       var r=eff/cfg.setTime,c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
       if(Math.abs(c-r)>.001)toast("This clip needs "+r.toFixed(2)+"x speed, limited to "+c+"x",3800);
-      else toast((kind==="full"?"🔊 Full clip (no trim saved) ":"✂ Trimmed clip ")+eff.toFixed(1)+" s · speed "+c.toFixed(2)+"x",2600);
       audSyncSoon()}
     function go(o){
       if(R.audEl!==a)return;
