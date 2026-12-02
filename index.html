@@ -8660,7 +8660,7 @@ function pass(fi,si,mi,only,st){
       R.items=its;R.man=false;R.tcIdx=-1;R.tcLeft=0;R.tcAt=0;audPrep();
       for(var i=0;i<=its.length;i++){var s=document.createElement("section");s.className="rl-s";feed.appendChild(s)}
       feed.scrollTop=0;fillWindow();saveRun();hud();
-      var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+(cfg.setTime/its.length).toFixed(1)+" s per card":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
+      var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+"time per card follows its letters":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
       toast(only?"🔁 "+its.length+" missed again":(chg?"📄 "+R.fileName+" · ":"")+(sets.length>1?"Set "+(si+1)+" of "+sets.length+" · ":"")+nm,2200);
       if(!quiet){if(only){tone(330,.12,"triangle",.07);tone(262,.18,"triangle",.07,.12)}else{tone(660,.1,"triangle");tone(990,.15,"triangle",.08,.1)}}
       setTimeout(function(){fitPad();arm();onActive();if(D.on)dictSync()},80);return true}
@@ -9064,15 +9064,21 @@ function stopT(){
   if(R.tcAt){R.tcLeft=Math.max(0,R.tcDur-(Date.now()-R.tcAt));R.tcAt=0}   // remember how much of this card's time is left, so pause / hold / settings do not restart the card
   clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=R.tm=null;var f=$("rlFill");if(f){f.style.transition="none";f.style.width="0"}
   audSyncSoon()}
+// Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less).
+function cardMs(i){
+  var its=R.items||[],n=its.length;if(!n)return 300;
+  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return Math.max(1,t.replace(/\s+/g,"").length)}
+  var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
+  return Math.max(300,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
   stopT();
   if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||sheetOn()||!R.items[R.idx])return;
   if(R.man&&timed()){if(!R.rev[R.idx])reveal();return}   // tap-through mode: no timers, every card shows its text
   if(timed()){
     // the set audio is loaded first, so the cards and the audio start together
-    if(R.audGate&&R.audEl&&!R.audOk&&!R.audFail&&(R.audWaitN=(R.audWaitN||0)+1)<70){R.upT=setTimeout(arm,50);return}
+    if(R.audGate&&R.audEl&&!R.audOk&&!R.audFail&&(R.audWaitN=(R.audWaitN||0)+1)<200){R.upT=setTimeout(arm,50);return}
     R.audGate=false;
-    var per=Math.max(300,cfg.setTime*1000/Math.max(1,R.items.length)),tf=$("rlFill");
+    var per=cardMs(R.idx),tf=$("rlFill");
     var left=(R.tcIdx===R.idx&&R.tcLeft>0&&R.tcLeft<per)?R.tcLeft:per;
     R.tcIdx=R.idx;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;
     if(!R.rev[R.idx])reveal();
@@ -9136,8 +9142,17 @@ function audDecodeBuf(ab){return new Promise(function(res){
   try{var p=ctx.decodeAudioData(ab,function(b){fin(b)},function(){fin(null)});if(p&&p.catch)p.catch(function(){fin(null)})}catch(e){fin(null)}})}
 function audDecodeEnd(ab){return audDecodeBuf(ab).then(function(b){try{if(!b)return {e:0,t:0};return {e:audFindEnd(b),t:b.duration}}catch(x){return {e:0,t:0}}})}
 function audDetect(url){return fetch(url).then(function(r){return r.arrayBuffer()}).then(audDecodeEnd).catch(function(){return {e:0,t:0}})}
+function audWav(b,sec){   // the first `sec` seconds of a decoded buffer as a 16-bit WAV blob
+  var sr=b.sampleRate,nc=Math.min(2,b.numberOfChannels),n=Math.max(1,Math.min(b.length,Math.round(sec*sr))),
+      ab=new ArrayBuffer(44+n*nc*2),v=new DataView(ab),i,c,o=44,ch=[];
+  function w(p,t){for(var k=0;k<t.length;k++)v.setUint8(p+k,t.charCodeAt(k))}
+  w(0,"RIFF");v.setUint32(4,36+n*nc*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*nc*2,true);v.setUint16(32,nc*2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*nc*2,true);
+  for(c=0;c<nc;c++)ch.push(b.getChannelData(c));
+  for(i=0;i<n;i++)for(c=0;c<nc;c++){var x=ch[c][i];x=x<-1?-1:x>1?1:x;v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
+  return new Blob([ab],{type:"audio/wav"})}
 function audStop(){
-  var a=R.audEl;R.audEl=null;R.audOk=false;R.audFail=false;R.audDone=false;R.audGate=false;R.audBlocked=false;clearTimeout(R.audS);clearInterval(R.audT);
+  var a=R.audEl;if(a&&a.__blob){try{URL.revokeObjectURL(a.__blob)}catch(e){}a.__blob=null}R.audEl=null;R.audOk=false;R.audFail=false;R.audDone=false;R.audGate=false;R.audBlocked=false;clearTimeout(R.audS);clearInterval(R.audT);
   if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
 function audPrep(){
   audStop();R.audHas=false;R.audWaitN=0;
@@ -9151,12 +9166,26 @@ function audPrep(){
   a.onloadedmetadata=function(){
     if(R.audEl!==a)return;var d=a.duration;
     if(!(d>0)||!isFinite(d)){R.audFail=true;toast("Could not read the length of this audio",2800);return}
-    function go(o){
+    function fin(eff,stopAt){   // eff = seconds of sound that will really play
       if(R.audEl!==a)return;
-      var tot=(o&&o.t>0)?o.t:d,en=(o&&o.e>0&&o.e<tot)?o.e:0,eff=en>0?en:tot;a.__end=en;   // silence at the end is cut off (real seconds)
+      a.__end=stopAt||0;
       var r=eff/cfg.setTime,c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
       if(Math.abs(c-r)>.001)toast("This clip needs "+r.toFixed(2)+"x speed, limited to "+c+"x",3800);
       audSyncSoon()}
+    function go(o){
+      if(R.audEl!==a)return;
+      var tot=(o&&o.t>0)?o.t:d,en=(o&&o.e>0&&o.e<tot)?o.e:0;
+      if(!(en>0)){fin(tot,0);return}
+      // trimmed: cut the clip for real (the sound up to the trim point only), so the set plays exactly that part
+      fetch(url).then(function(r){return r.arrayBuffer()}).then(audDecodeBuf).then(function(b){
+        if(R.audEl!==a)return;
+        if(!b){fin(en,en);return}   // cannot decode: fall back to stopping at the trim point
+        var u;try{u=URL.createObjectURL(audWav(b,en))}catch(e){fin(en,en);return}
+        a.__blob=u;
+        a.onloadedmetadata=function(){if(R.audEl!==a)return;a.onloadedmetadata=null;var d2=a.duration;fin((d2>0&&isFinite(d2))?d2:Math.min(en,b.duration),0)};
+        a.onerror=function(){if(R.audEl===a){R.audFail=true;toast("Could not play this audio",2800)}};
+        a.src=u;try{a.load()}catch(e){}
+      }).catch(function(){fin(en,en)})}
     var te=audTrimGet(fid,si);
     if(te===null){audDetect(url).then(function(o){audTrimSet(fid,si,o);go(o)})}   // clips saved before this feature: measure once
     else go(te)};

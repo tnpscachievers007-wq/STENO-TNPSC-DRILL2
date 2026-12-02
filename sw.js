@@ -1,68 +1,41 @@
-/* Steno + TNPSC Drill — service worker (works on GitHub Pages, any sub-path) */
-const VERSION = 'steno-drill-v6';          // bump this (v2, v3 ...) whenever you upload a new index.html
-const CORE = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png'
-];
-const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+/* Steno TNPSC Drill service worker.
+   Network first (so every GitHub upload shows up as soon as you are online),
+   cache fallback (so the app still opens offline). Bump VERSION on each upload. */
+var VERSION = "steno-drill-v3-trim-letters";
+var CORE = ["./", "./index.html", "./manifest.webmanifest"];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    // addAll would fail the whole install if one file is missing, so add one by one
-    await Promise.all(CORE.map(u => cache.add(u).catch(() => {})));
-    try { await cache.add(new Request(JSZIP, { mode: 'no-cors' })); } catch (_) {}
-    self.skipWaiting();
-  })());
+self.addEventListener("install", function (e) {
+  e.waitUntil(
+    caches.open(VERSION).then(function (c) {
+      return Promise.all(CORE.map(function (u) { return c.add(u).catch(function () {}); }));
+    }).then(function () { return self.skipWaiting(); })
+  );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)));
-    await self.clients.claim();
-  })());
+self.addEventListener("activate", function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
 });
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-
-  // Only handle same-origin files and the JSZip CDN; let everything else (e.g. Firebase sync) go straight to network
-  const sameOrigin = url.origin === self.location.origin;
-  if (!sameOrigin && req.url !== JSZIP) return;
-
-  // Page loads: network first (so new uploads show up), fall back to cache when offline
-  if (req.mode === 'navigate') {
-    e.respondWith((async () => {
-      try {
-        const fresh = await fetch(req.url, { cache: 'no-cache' });   // skip the browser/GitHub HTTP cache so updates show up at once
-        const cache = await caches.open(VERSION);
-        cache.put('./index.html', fresh.clone());
-        return fresh;
-      } catch (_) {
-        return (await caches.match('./index.html')) || (await caches.match('./')) ||
-               new Response('Offline', { status: 503, statusText: 'Offline' });
-      }
-    })());
-    return;
-  }
-
-  // Everything else: cache first, refresh in background
-  e.respondWith((async () => {
-    const cached = await caches.match(req);
-    const network = fetch(req).then(async (res) => {
-      if (res && (res.ok || res.type === 'opaque')) {
-        const cache = await caches.open(VERSION);
-        cache.put(req, res.clone());
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;   // Firebase / fonts / other sites: leave to the browser
+  e.respondWith(
+    fetch(req).then(function (res) {
+      if (res && res.status === 200) {
+        var copy = res.clone();
+        caches.open(VERSION).then(function (c) { c.put(req, copy); });
       }
       return res;
-    }).catch(() => null);
-    return cached || (await network) || new Response('', { status: 504 });
-  })());
+    }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        return hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined);
+      });
+    })
+  );
 });
