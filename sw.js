@@ -1,7 +1,7 @@
 /* Steno TNPSC Drill service worker.
    Network first (so every GitHub upload shows up as soon as you are online),
    cache fallback (so the app still opens offline). Bump VERSION on each upload. */
-var VERSION = "steno-drill-v7-no-audio-toast";
+var VERSION = "steno-drill-v8-no-set-toast";
 var CORE = ["./", "./index.html", "./manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
