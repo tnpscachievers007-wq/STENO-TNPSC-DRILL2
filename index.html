@@ -4778,6 +4778,56 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     return null;
   }
 
+  // ---- Reels SET AUDIO inside a shareable copy (window.__RL_EMB): read it back out and save it under the NEW file's id ----
+  function extractRlEmbRaw(htmlText){
+    var marker = "window.__RL_EMB = ";
+    var idx = htmlText.indexOf(marker);
+    if(idx === -1) return null;
+    var start = idx + marker.length;
+    if(htmlText.charAt(start) !== "{") return null;   // "null" = a copy with no set audio
+    var depth = 0, i = start, n = htmlText.length;
+    while(i < n){
+      var c = htmlText.charCodeAt(i);
+      if(c === 34){
+        i++;
+        while(true){
+          var q = htmlText.indexOf('"', i);
+          if(q === -1) return null;
+          var b = q - 1, k = 0;
+          while(b >= i && htmlText.charCodeAt(b) === 92){ k++; b--; }
+          i = q + 1;
+          if(k % 2 === 0) break;
+        }
+        continue;
+      }
+      if(c === 123) depth++;
+      else if(c === 125){
+        depth--;
+        if(depth === 0){ try{ return JSON.parse(htmlText.slice(start, i + 1)); }catch(e){ return null; } }
+      }
+      i++;
+    }
+    return null;
+  }
+  // Same keys the Reels set-audio screen uses: rlSetAud|<fileId>|<setIndex>, rlSetAudN|..., rlSetAudT4|...
+  function importSetAudio(htmlText, fid){
+    var emb = null, done = 0;
+    try{ emb = extractRlEmbRaw(htmlText); }catch(e){ emb = null; }
+    if(!emb || !emb.clips || !fid) return 0;
+    Object.keys(emb.clips).forEach(function(si){
+      var c = emb.clips[si];
+      if(!c || !c.a) return;
+      try{
+        localStorage.removeItem("rlSetAudDel|" + fid + "|" + si);
+        localStorage.setItem("rlSetAud|" + fid + "|" + si, String(c.a));
+        localStorage.setItem("rlSetAudN|" + fid + "|" + si, c.n || "");
+        if(c.tr) localStorage.setItem("rlSetAudT4|" + fid + "|" + si, JSON.stringify({ e: +c.tr.e || 0, t: +c.tr.t || 0 }));
+        done++;
+      }catch(e){ console.warn("Could not save set audio " + si + ":", e); }
+    });
+    return done;
+  }
+
   // Returns a short message about what was imported (one file at a time).
   function importFromHtmlFile(htmlText, fileName){
     var baseName = (fileName || "").replace(/\.html?$/i, "").trim();
@@ -4808,10 +4858,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if(newWords.length > 0){
         var useEmbName = embedded.name && (!baseName || /^steno-drill/i.test(baseName));
         var nf = finishImport(useEmbName ? embedded.name : (baseName || embedded.name || "Imported file"), newWords, embedded.kind || inferKind(newWords));
+        var addedSetAudio = 0;
+        try{ if(!appendMode && nf && nf.id) addedSetAudio = importSetAudio(htmlText, nf.id); }catch(e){ console.warn("Set audio import failed:", e); }
         try{ if(!appendMode && Array.isArray(embedded.splits)){ var sp1 = []; embedded.splits.forEach(function(oi){ var ng = oi < 0, ni = idxMap[ng ? -oi - 1 : oi]; if(ng){ if(newWords[ni]) sp1.push("!" + newWords[ni].id); } else if(ni > 0 && newWords[ni]) sp1.push(newWords[ni].id); }); if(sp1.length){ nf.splits = sp1; save(); } } }catch(e){}
         return "\"" + nf.name + "\": " + newWords.length + " word(s)" +
           (addedImages ? ", " + addedImages + " with images" : "") +
-          (addedAudio ? ", " + addedAudio + " with audio" : "") + ".";
+          (addedAudio ? ", " + addedAudio + " with audio" : "") +
+          (addedSetAudio ? ", " + addedSetAudio + " Reels set audio clip(s)" : "") + ".";
       }
       // Embedded state existed but had no usable words: fall through to
       // the generic scrape below as a last resort.
