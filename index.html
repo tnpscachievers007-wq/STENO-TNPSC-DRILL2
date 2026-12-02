@@ -3324,6 +3324,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
     activeAudio = new Audio(src);
     activeAudio.volume = 1;
+    attachBoost(activeAudio);
+    activeAudio.play().catch(function(e){ console.warn("Audio playback failed:", e); });
+  }
+  // recorded-audio loudness (same setting for Game mode and Reels mode)
+  function attachBoost(el){
     try{
       var boost = parseFloat(state.settings.ttsBoost); if(!(boost >= 1)) boost = 3;
       if(boost > 1){
@@ -3331,7 +3336,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         if(AC){
           boostCtx = boostCtx || new AC();
           if(boostCtx.state === "suspended") boostCtx.resume();
-          var node = boostCtx.createMediaElementSource(activeAudio);
+          var node = boostCtx.createMediaElementSource(el);
           var gain = boostCtx.createGain(); gain.gain.value = boost;
           var comp = boostCtx.createDynamicsCompressor();   // stops harsh clipping when boosted
           comp.threshold.value = -12; comp.knee.value = 20; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
@@ -3339,7 +3344,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         }
       }
     }catch(e){ console.warn("Audio boost unavailable:", e); }
-    activeAudio.play().catch(function(e){ console.warn("Audio playback failed:", e); });
   }
   function stopAudio(){
     try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
@@ -7984,7 +7988,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var ws = f.id === state.activeFileId ? state.words : f.words;
       return (ws || []).map(function(w){
         var st1 = state.stats[w.id + "::s2w"] || {}, st2 = state.stats[w.id + "::w2s"] || {};
-        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", answer: isQA(w) ? String(w.answer || "") : "", qa: isQA(w),
+        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", audio: w.audio || "", answer: isQA(w) ? String(w.answer || "") : "", qa: isQA(w),
           last: { s2w: st1.last || null, w2s: st2.last || null }, seen: { s2w: (st1.seen || 0) > 0, w2s: (st2.seen || 0) > 0 } };
       });
     },
@@ -8004,6 +8008,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       return true;
     },
     speak: function(t){ speak(t); },
+    playClip: function(src){ playAudio(src); return true; },   // Reels: play the clip saved with a word
+    boostEl: function(el){ attachBoost(el); },                  // Reels: same loudness setting for its own audio players
     voiceMode: function(m){ if(m === "online" || m === "offline"){ state.settings.ttsNet = m; save(); } return state.settings.ttsNet === "offline" ? "offline" : "online"; },
     // Reels mode: is a voice or audio clip still playing, and stop it.
     reading: function(){
@@ -8789,14 +8795,17 @@ function silence(){try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
 // Text on the front (question, or the word in Word -> Stroke): read when the card appears, nothing on reveal.
 // Stroke image on the front: nothing on appear, the word is read when it is revealed.
 function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:c.answer;if(!s2w)return c.text;return rv?c.text:null}
-function sayOne(t){var a=A();if(!t||!a||!a.speak)return false;a.speak(t);return true}
+// FIRST PREFERENCE: the audio clip saved with the word. The computer voice is only used when the word has no clip.
+function clipOf(it,t){return (it&&it.c&&it.c.audio&&t&&String(t)===String(it.c.text))?it.c.audio:null}
+function sayOne(t,it){var a=A();if(!t||!a)return false;var cl=clipOf(it,t);if(cl&&a.playClip){a.playClip(cl);return true}if(!a.speak)return false;a.speak(t);return true}
 // A card became the current one (scrolling forward or back): read its text if text is showing.
-function onActive(){stopT();silence();if(!R.run||D.on)return;
-  if(cfg.tts&&!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it)sayOne(sayText(it,!!R.rev[R.idx]))}
+function onActive(){stopT();silence();if(R.caIdx!==R.idx)cAudStop();if(!R.run||D.on)return;
+  if(!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it){var st=sayText(it,!!R.rev[R.idx]),ck=clipOf(it,st);
+    if(!(timed()&&R.cardAud&&!R.man&&ck)&&(cfg.tts||ck))sayOne(st,it)}}   // timer mode plays the card's clip itself (sped up to fit the card's time)
   arm()}
 function speakCur(auto){
   var it=R.items[R.idx];if(!it)return;
-  if(!sayOne(sayText(it,!!R.rev[R.idx]))&&!auto)toast("Reveal first to hear the word")}
+  if(!sayOne(sayText(it,!!R.rev[R.idx]),it)&&!auto)toast("Reveal first to hear the word")}
 
 // ---------- Dictation: read the whole set as one passage at a chosen speed (words per minute), then shuffle and repeat ----------
 var D={strokes:true,curG:null,on:false,wpm:0,slot:6000,ent:[],cur:[],groups:[],gi:0,said:0,total:0,round:1,nextAt:0,t:null,paused:false,pz:0,gap:0,show:false,key:"",shown:[],pend:null,done:false,sel:null,rev:false,ri:0,rp:false,rl:0};
@@ -9162,6 +9171,7 @@ function arm(){
     tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
     fire("tm",function(){var nw=Date.now();if(nw>R.tcSched)R.tcDebt=(R.tcDebt||0)+(nw-R.tcSched);R.lastEnd=nw;
       if(cfg.afterSet==="tap"&&R.idx>=R.items.length-1)endTimed();else fastGo(1)},left);
+    cAudStart(R.idx);
     return}
   if(R.jud[R.idx]&&!cfg.autoScroll)return;
   var f=$("rlFill");f.style.transition="none";f.style.width="0";void f.offsetWidth;f.style.transition="width "+missT()+"s linear";f.style.width="100%";
@@ -9235,10 +9245,14 @@ function audWav(b,sec){   // the first `sec` seconds of a decoded buffer as a 16
   for(i=0;i<n;i++)for(c=0;c<nc;c++){var x=ch[c][i];x=x<-1?-1:x>1?1:x;v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
   return new Blob([ab],{type:"audio/wav"})}
 function audStop(){
+  cAudStop();R.cardAud=false;R.cAuTok=(R.cAuTok||0)+1;
   var a=R.audEl;if(a&&a.__blob){try{URL.revokeObjectURL(a.__blob)}catch(e){}a.__blob=null}R.audEl=null;R.audOk=false;R.audFail=false;R.audDone=false;R.audGate=false;R.audBlocked=false;clearTimeout(R.audS);clearInterval(R.audT);
   if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
 function audPrep(){
   audStop();R.audHas=false;R.audWaitN=0;
+  // Timer mode + at least one card has its own audio clip: every card plays ITS OWN clip (first preference), so the one-clip-per-set audio is not used for this set.
+  R.cardAud=!!(timed()&&R.items&&R.items.some(function(it){return it&&it.c&&it.c.audio}));
+  if(R.cardAud){cAudPreload();return}
   var fid=R.fl&&R.fl[R.fi];if(!fid)return;
   var si=R.si,url=audUrl(fid,si);if(!url)return;
   R.audHas=true;
@@ -9275,9 +9289,49 @@ function audPrep(){
   a.onended=function(){if(R.audEl===a)R.audDone=true};
   a.onerror=function(){if(R.audEl===a){R.audFail=true;toast("Could not play this audio",2800)}};
   a.src=url;try{a.load()}catch(e){}}
+
+// ---------- Per-card audio in timer mode ----------
+// Each card has its own time slot (set time shared by the letters on the card). The clip saved with the word is played at
+// the speed it needs to FINISH INSIDE that slot (never slower than normal, up to 4x), and it is cut off when the slot ends,
+// so a 1 minute set can never run longer than 1 minute.
+function cAudStop(){clearInterval(R.caT);var a=R.caEl;R.caEl=null;R.caIdx=-1;R.caOk=false;R.caDone=false;
+  if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
+// Measure (in the background) where the real sound ends in every clip, so trailing silence is not counted when working out the speed.
+function cAudPreload(){
+  var tok=R.cAuTok=(R.cAuTok||0)+1;R.cAu={};R.caWarn={};
+  var list=R.items.filter(function(it){return it&&it.c&&it.c.audio});
+  (function nx(k){if(k>=list.length||R.cAuTok!==tok)return;
+    audDetect(list[k].c.audio).then(function(o){if(R.cAuTok!==tok)return;R.cAu[list[k].id]=o;nx(k+1)})})(0)}
+function cAudStart(idx){
+  var it=R.items[idx],url=it&&it.c&&it.c.audio;
+  if(!R.cardAud||!url){cAudStop();return}
+  if(R.caEl&&R.caIdx===idx){audSyncSoon();return}   // same card carrying on after a pause: the clip carries on from the same second
+  cAudStop();
+  var a=new Audio();R.caEl=a;R.caIdx=idx;R.caOk=false;R.caDone=false;
+  try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+  a.preload="auto";
+  try{var b=A();if(b&&b.boostEl)b.boostEl(a)}catch(e){}
+  a.onloadedmetadata=function(){if(R.caEl!==a)return;var d=a.duration;if(!(d>0)||!isFinite(d)){R.caDone=true;return}R.caDur=d;R.caOk=true;audSyncSoon()};
+  a.onended=function(){if(R.caEl===a)R.caDone=true};
+  a.onerror=function(){if(R.caEl===a)R.caDone=true};
+  a.src=url;try{a.load()}catch(e){}}
+function cAudPlay(){
+  var a=R.caEl;if(!a||!R.caOk)return;
+  var it=R.items[R.caIdx],o=it&&R.cAu&&R.cAu[it.id],tot=(o&&o.t>0)?o.t:R.caDur,end=(o&&o.e>0&&o.e<tot)?o.e:tot;
+  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,avail=Math.max(.15,left-.12),rem=Math.max(.05,end-(a.currentTime||0));
+  var need=rem/avail,rate=Math.min(4,Math.max(1,need));
+  try{a.playbackRate=rate}catch(e){}
+  if(need>4.05&&R.caWarn&&!R.caWarn[R.caIdx]){R.caWarn[R.caIdx]=1;toast("Card "+(R.caIdx+1)+": audio needs "+need.toFixed(1)+"x speed, limited to 4x. The rest is cut when the card's time ends",3600)}
+  var p;try{p=a.play()}catch(e){}
+  clearInterval(R.caT);
+  R.caT=setInterval(function(){
+    if(R.caEl!==a){clearInterval(R.caT);return}
+    if(a.currentTime>=end-.03||(R.tcSched&&Date.now()>=R.tcSched)){try{a.pause()}catch(e){}R.caDone=true;clearInterval(R.caT)}},40);
+  if(p&&p.catch)p.catch(function(){if(R.caEl===a)toast("Tap the screen to start the audio",2600)})}
 function audSyncSoon(){clearTimeout(R.audS);R.audS=setTimeout(audSync,30)}
 // The clip plays only while the card timer runs, so pause / hold / settings / hidden tab stop it and it carries on from the same second.
 function audSync(){
+  var c=R.caEl;if(c&&R.caOk){var wc=!!(R.run&&R.tm&&timed()&&!R.man&&!R.caDone&&!document.hidden);if(wc&&c.paused)cAudPlay();else if(!wc&&!c.paused){try{c.pause()}catch(e){}}}
   var a=R.audEl;if(!a||!R.audOk)return;
   var want=!!(R.run&&R.tm&&timed()&&!R.man&&!R.audDone&&!document.hidden);
   if(want&&a.paused)audPlay();else if(!want&&!a.paused){try{a.pause()}catch(e){}}}
@@ -9384,8 +9438,8 @@ function openAudio(){
     if(e.target===sh)done()};
   paint()}
 // Read aloud on: when the time ends while a voice is still speaking, let the sentence finish first, then reveal / go to the next card.
-function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(cfg.tts&&a&&a.reading&&a.reading()){fire(slot,fn,250);return}fn()},ms)}
-function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var qq=timed()&&R.audEl&&!R.man;if(!qq)sfx("rev");if(cfg.tts&&!qq){var ri=R.items[R.idx];if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text)}}
+function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(!timed()&&a&&a.reading&&a.reading()){fire(slot,fn,250);return}fn()},ms)}
+function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var ri=R.items[R.idx];var qq=timed()&&!R.man&&(R.audEl||(R.cardAud&&ri&&ri.c.audio));if(!qq)sfx("rev");if((cfg.tts||(ri&&ri.c.audio))&&!qq){if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text,ri)}}
 // quick scroll (about 0.1 s) used after Knew it; the browser's own smooth scroll is slow
 function fastGo(d){var feed=$("rlFeed"),j=R.idx+d;if(!feed||j<0||j>=feed.children.length)return;
   var from=feed.scrollTop,to=j*feed.clientHeight,t0=Date.now(),dur=110;
