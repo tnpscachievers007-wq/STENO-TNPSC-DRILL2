@@ -1,5 +1,5 @@
 /* Service worker for Steno + TNPSC Drill (GitHub Pages friendly) */
-const CACHE = "steno-tnpsc-v1";
+const CACHE = "steno-tnpsc-v2";
 const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

@@ -8180,7 +8180,7 @@ function cleanCfg(){
   cfg.target=Math.max(1,Math.round(+cfg.target)||10000);cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;
   cfg.rev=Math.max(1,Math.round(+cfg.rev)||2);cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);cfg.missDef=Math.min(9999,Math.max(1,Math.round(+cfg.missDef)||3));cfg.missDefOn=cfg.missDefOn!==false;if(cfg.orient!=="portrait"&&cfg.orient!=="landscape")cfg.orient="auto";cfg.r3On=cfg.r3On!==false;cfg.miss3=Math.min(9999,Math.max(1,Math.round(+cfg.miss3)||8));cfg.missW=Math.min(9999,Math.max(1,Math.round(+cfg.missW)||cfg.miss));cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);
   cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));cfg.dimg=Math.min(400,Math.max(20,Math.round(+cfg.dimg)||100));cfg.rimg=Math.min(400,Math.max(20,Math.round(+cfg.rimg)||100));
-  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false}
+  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false;cfg.setTime=Math.max(0,Math.round(+cfg.setTime)||0)}
 function T(){return R.run?R.target:cfg.target}
 window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,sheet:sheetOn()}};
 // Knew-it counts are the same object Game mode uses
@@ -8540,6 +8540,8 @@ function openSheet(mode){
     h+='<div class="rl-row"><label>Play a set of the file now playing · tap to jump (uses the mode above)</label><div class="rl-chips">'+curSets.map(function(st,i){return chip("pset",i,"Set "+(i+1)+" · "+st.length,R.si===i&&R.modes[R.mi]===jm)}).join("")+'</div></div>'}
   else if(!live&&lens.length>1)h+='<div class="rl-row"><label>Start from set</label><div class="rl-chips">'+lens.map(function(L,i){return chip("sset",i,"Set "+(i+1)+" · "+L,(cfg.startSet|0)===i)}).join("")+'</div></div>';
   h+='<p>'+(n?n+' cards → '+lens.length+' set'+(lens.length===1?'':'s')+': '+lens.slice(0,8).join(' + ')+(lens.length>8?' + …':''):'No cards.')+' A set moves on only when every card is Knew; missed cards come back in a short round.</p>';
+  var stS=cfg.setTime|0;
+  h+='<div class="rl-row"><label>⏱ Set timer · the whole set plays in this time (cards spread evenly, card + word shown together, no rounds)</label><div class="rl-chips">'+chip("setTime","0","OFF",!stS)+[60,120,180,300,600].map(function(q){return chip("setTime",q,(q/60)+" min",stS===q)}).join("")+'</div><div class="rl-stp" style="margin-top:8px"><input type="number" inputmode="decimal" min="0" step="0.5" id="rlSetTimeIn" placeholder="Custom minutes" value="'+(stS?+(stS/60).toFixed(2):"")+'"></div></div>';
   h+=num("rev","Auto-reveal (s)",1);
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
@@ -8568,11 +8570,13 @@ function openSheet(mode){
     else if(g==="setRandom")cfg.setRandom=v==="1";
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
+    else if(g==="setTime"){cfg.setTime=+v;R.modes=modeOrder()}
     else if(g==="r3On")cfg.r3On=v==="1";
     else if(g==="missDefOn")cfg.missDefOn=v==="1";
     else cfg[g]=v;
     saveCfg();again()};
   [].forEach.call(sh.querySelectorAll("[data-n]"),function(i){i.onchange=function(){var v=Math.round(parseFloat(i.value));cfg[i.dataset.n]=v>0?v:(i.dataset.n==="setSize"?0:1);saveCfg();if(i.dataset.n==="target"&&R.run){R.target=cfg.target;saveRun();hud()}if(i.dataset.n==="setSize")again();if(i.dataset.n==="missA"||i.dataset.n==="missB"||i.dataset.n==="miss"||i.dataset.n==="missW"||i.dataset.n==="miss3")hud()}});
+  var sti=$("rlSetTimeIn");if(sti)sti.onchange=function(){var m=parseFloat(sti.value);cfg.setTime=m>0?Math.round(m*60):0;R.modes=modeOrder();saveCfg();again()};
   var so=$("rlSplitOpen");if(so)so.onclick=function(){spOpen(cfg.file,true,mode)};
   $("rlImg").oninput=function(){cfg.img=+this.value;$("rlImgV").textContent=this.value;saveCfg();vars()};
   $("rlTxt").oninput=function(){cfg.txt=+this.value;$("rlTxtV").textContent=this.value;saveCfg();vars()};
@@ -8585,7 +8589,8 @@ function vars(){var r=$("rlRoot");r.style.setProperty("--rl-txt",cfg.txt);r.styl
 // ---------- game flow ----------
 function playable(f){return (f.s2w||0)>0||(f.w2s||0)>0}
 // Every set is played Stroke/Question -> Word/Answer first, then Word/Answer -> Stroke/Question.
-function modeOrder(){return cfg.r3On?["s2w","w2s","w2s"]:["s2w","w2s"]}
+function timed(){return cfg.setTime>0}
+function modeOrder(){if(timed())return["s2w"];return cfg.r3On?["s2w","w2s","w2s"]:["s2w","w2s"]}
 function isR3(){return !!(R.modes&&R.modes.length>2&&R.mi===2)}
 function missKey(){return isR3()?"miss3":(R.modes&&R.modes[R.mi]==="w2s"?"missW":"miss")}
 function missT(){return cfg[missKey()]}
@@ -8634,7 +8639,7 @@ function pass(fi,si,mi,only,st){
       R.items=its;
       for(var i=0;i<=its.length;i++){var s=document.createElement("section");s.className="rl-s";feed.appendChild(s)}
       feed.scrollTop=0;fillWindow();saveRun();hud();
-      var nm=(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
+      var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+(cfg.setTime/its.length).toFixed(1)+" s per card":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
       toast(only?"🔁 "+its.length+" missed again":(chg?"📄 "+R.fileName+" · ":"")+(sets.length>1?"Set "+(si+1)+" of "+sets.length+" · ":"")+nm,2200);
       if(!quiet){if(only){tone(330,.12,"triangle",.07);tone(262,.18,"triangle",.07,.12)}else{tone(660,.1,"triangle");tone(990,.15,"triangle",.08,.1)}}
       setTimeout(function(){fitPad();arm();onActive();if(D.on)dictSync()},80);return true}
@@ -8645,7 +8650,7 @@ function pass(fi,si,mi,only,st){
 // Round finished: missed cards come back first; otherwise next mode -> next set -> next file (same order as Game mode).
 function advance(){
   var again=R.all.filter(function(x){return R.missIds.indexOf(x.id)>=0});
-  if(again.length&&pass(R.fi,R.si,R.mi,again))return;
+  if(!timed()&&again.length&&pass(R.fi,R.si,R.mi,again))return;
   var fi=R.fi,si=R.si,mi=R.mi;
   if(mi+1<R.modes.length)mi++;else if(si+1<R.sets.length){si++;mi=0}else{fi=(fi+1)%R.fl.length;si=0;mi=0}
   if(!pass(fi,si,mi,null))finish()}
@@ -8676,9 +8681,9 @@ function onScroll(){
     R.holdP=false;   // the card is moving, so the finger is not holding it: a stuck long-press must not stop the timers
     if(i!==old){R.idx=i;
       if(i===R.items.length&&R.run){clearTimeout(R.endT);R.endT=setTimeout(function(){if(R.run&&R.idx===R.items.length)advance()},650)}
-      if(i>old&&R.run)for(var k=old;k<i;k++)judge("missed",k);   // swiped on without Knew it = missed
+      if(i>old&&R.run&&!timed())for(var k=old;k<i;k++)judge("missed",k);   // swiped on without Knew it = missed
       // a card that is already done (for example after scrolling up) is played again from the start, answer hidden
-      if(R.run&&!D.on&&R.jud[i]&&i<R.items.length){R.rev[i]=0;var rs=feed.children[i];if(rs)rs.classList.remove("rev")}
+      if(R.run&&!D.on&&!timed()&&R.jud[i]&&i<R.items.length){R.rev[i]=0;var rs=feed.children[i];if(rs)rs.classList.remove("rev")}
       fillWindow();hud();onActive()}else if(wasHold)arm();
   },70)}
 function silence(){try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
@@ -9034,6 +9039,10 @@ function stopT(){clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=
 function arm(){
   stopT();
   if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||sheetOn()||!R.items[R.idx])return;
+  if(timed()){var per=Math.max(300,cfg.setTime*1000/Math.max(1,R.items.length)),tf=$("rlFill");
+    if(!R.rev[R.idx])reveal();
+    tf.style.transition="none";tf.style.width="0";void tf.offsetWidth;tf.style.transition="width "+(per/1000)+"s linear";tf.style.width="100%";
+    fire("tm",function(){fastGo(1)},per);return}
   if(R.jud[R.idx]&&!cfg.autoScroll)return;
   var f=$("rlFill");f.style.transition="none";f.style.width="0";void f.offsetWidth;f.style.transition="width "+missT()+"s linear";f.style.width="100%";
   if(!R.rev[R.idx])fire("tr",reveal,cfg.rev*1000);
@@ -9099,12 +9108,12 @@ function hud(){
   $("rlSetPill").textContent="🎯 SET "+(R.si+1)+" / "+Math.max(1,(R.sets||[]).length);
   var sp=$("rlStat");if(sp){sp.classList.toggle("on",!!R.run);sp.innerHTML=(R.retry?"Retry \u00b7 ":"")+"Knew <b>"+R.rKnew+"</b> / "+rt+" \u00b7 Card <b>"+cur+"</b> / "+rt+" \u00b7 Set <b>"+(R.si+1)+"</b> / "+Math.max(1,(R.sets||[]).length)}
   $("rlFile").innerHTML="<small>📄 FILE · tap to change</small><b>"+esc(R.fileName||"-")+"</b>";
-  $("rlMode").innerHTML="<small>🎯 MODE · "+(R.retry?"missed again":"round")+" "+(Object.keys(R.jud).length+R.pre)+" / "+rt+"</small><b>"+((R.mi===2&&R.modes&&R.modes.length>2)?"Round 3 \u00b7 Word/Answer \u2192 Stroke/Question \u00b7 "+cfg.miss3+" s":R.modes&&R.modes[R.mi]==="w2s"?"Word/Answer → Stroke/Question":"Stroke/Question → Word/Answer")+"</b>";
+  if(timed())$("rlMode").innerHTML="<small>⏱ SET TIMER · card "+cur+" / "+rt+"</small><b>"+fmtDur(cfg.setTime)+" for the set · "+(cfg.setTime/Math.max(1,R.items.length)).toFixed(1)+" s per card</b>";else $("rlMode").innerHTML="<small>🎯 MODE · "+(R.retry?"missed again":"round")+" "+(Object.keys(R.jud).length+R.pre)+" / "+rt+"</small><b>"+((R.mi===2&&R.modes&&R.modes.length>2)?"Round 3 \u00b7 Word/Answer \u2192 Stroke/Question \u00b7 "+cfg.miss3+" s":R.modes&&R.modes[R.mi]==="w2s"?"Word/Answer → Stroke/Question":"Stroke/Question → Word/Answer")+"</b>";
   $("rlOrd").textContent="🔢 Order "+(cfg.order?"ON":"OFF");$("rlOrd").classList.toggle("on",cfg.order);[].forEach.call($("rlMissQ").querySelectorAll("button"),function(b){b.classList.toggle("on",+b.getAttribute("data-s")===missT())});$("rlAuto").textContent="⏬ Auto "+(cfg.autoScroll?"ON":"OFF");$("rlAuto").classList.toggle("on",cfg.autoScroll);
   var hs=R.hist||[],off=Math.max(0,hs.length-6),h="🏆 Rounds · Knew %: ";
   function pc(k,m){return (k+m)?Math.round(100*k/(k+m))+"%":"-"}
   for(var q=off;q<hs.length;q++)h+="<i>R"+(q+1)+" "+pc(hs[q].k,hs[q].m)+"</i>";
-  $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
+  if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · no rounds";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
   var ub=$("rlUndo");if(ub)ub.classList.toggle("on",!!(R.run&&R.undo&&R.undo.length&&!D.on&&!ED.on));
   track();fitPad()}
 function track(){
