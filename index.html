@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>window.__RL_EMB = null;</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10" media="(prefers-color-scheme: dark)">
@@ -4915,6 +4916,24 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var embedJson = JSON.stringify(embed).replace(/</g, "\\u003c");
       var instanceId = uid();
       var html = "<!DOCTYPE html>\n" + PRISTINE_HTML;
+      // Reels set audio (and its trim) of this file travels inside the copy too
+      var embRl = null;
+      try{
+        var fidA = state.activeFileId, clips = {}, any = false, ls = window.localStorage, k, m;
+        for(var q = 0; q < ls.length; q++){
+          k = ls.key(q); m = /^rlSetAud\|(.+)\|(\d+)$/.exec(k);
+          if(m && m[1] === fidA){
+            var si = m[2], a = ls.getItem(k);
+            if(a){ var tr = null; try{ tr = JSON.parse(ls.getItem("rlSetAudT4|" + fidA + "|" + si)); }catch(e){}
+              clips[si] = { a: a, n: ls.getItem("rlSetAudN|" + fidA + "|" + si) || "", tr: tr }; any = true; }
+          }
+        }
+        if(any){
+          var rc = {}; try{ rc = JSON.parse(ls.getItem("stenoReelsCfg2") || "{}") || {}; }catch(e){}
+          delete rc.file; delete rc.files;
+          embRl = { name: (activeFile() || {}).name || "File 1", cfg: rc, clips: clips };
+        }
+      }catch(e){ console.warn("Could not read set audio:", e); }
 
       var stateMarker = "var EMBEDDED_STATE = null;";
       var idMarker = "var FILE_INSTANCE_ID = null;";
@@ -4922,7 +4941,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         statusEl.textContent = "Could not build the copy — please try again.";
         return;
       }
-      html = html.replace(stateMarker, "var EMBEDDED_STATE = " + embedJson + ";");
+      html = html.replace(stateMarker, function(){ return "var EMBEDDED_STATE = " + embedJson + ";"; });
+      if(embRl){ var rlJson = JSON.stringify(embRl).replace(/</g, "\\u003c"); html = html.replace("window.__RL_EMB = null;", function(){ return "window.__RL_EMB = " + rlJson + ";"; }); }
       html = html.replace(idMarker, "var FILE_INSTANCE_ID = " + JSON.stringify(instanceId) + ";");
 
       var blob = new Blob([html], {type:"text/html"});
@@ -8172,7 +8192,7 @@ function sj(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function mk(tag,id,cls,html){var e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;if(html!=null)e.innerHTML=html;document.body.appendChild(e);return e}
-var cfg=Object.assign({autoScroll:true,file:null,files:[],dir:"s2w",order:true,target:10000,setSize:0,setRandom:false,rev:2,miss:7,orient:"auto",missDef:3,missDefOn:true,r3On:true,miss3:8,knewNeed:3,pace:10,tts:false,missA:5,missB:8,sfx:true,txt:100,img:100,ui:true,clean:false,manual:true},lj("stenoReelsCfg2",{}));
+var cfg=Object.assign({autoScroll:true,file:null,files:[],dir:"s2w",order:true,target:10000,setSize:0,setRandom:false,rev:2,miss:7,orient:"auto",missDef:3,missDefOn:true,r3On:true,miss3:8,knewNeed:3,pace:10,tts:false,missA:5,missB:8,sfx:true,txt:100,img:100,ui:true,clean:false,manual:true},(function(){try{if(localStorage.getItem("stenoReelsCfg2")==null&&window.__RL_EMB&&window.__RL_EMB.cfg)return window.__RL_EMB.cfg}catch(e){}return lj("stenoReelsCfg2",{})})());
 var R={open:false,run:false,items:[],idx:0,done:0,knew:0,missed:0,score:0,combo:0,maxCombo:0,ms:0,startDone:0,paused:false,holdP:false,rev:{},jud:{},tr:null,tm:null,fi:0,si:0,mi:0,sets:[],sc:{},fl:[],modes:["s2w"],rKnew:0,rMiss:0,hist:[],kc:{},seed:1,missIds:[],fileName:"",retry:false,target:10000,setSize:0,setRandom:false,modeStart:0,pre:0,all:[],judIds:[],retryIds:[],quiet:false};
 function cleanCfg(){
   if(!cfg.file&&Array.isArray(cfg.files)&&cfg.files.length)cfg.file=cfg.files[0];delete cfg.files;
@@ -9122,11 +9142,16 @@ function toggleTimer(){
 // ---------- Set audio: one clip per set, played at the speed that makes it last exactly the set time ----------
 function audK(fid,si){return "rlSetAud|"+fid+"|"+si}   // not named steno*, so phone-laptop sync never uploads these big clips
 function audN(fid,si){return "rlSetAudN|"+fid+"|"+si}
-function audUrl(fid,si){try{return localStorage.getItem(audK(fid,si))}catch(e){return null}}
-function audName(fid,si){try{return localStorage.getItem(audN(fid,si))}catch(e){return null}}
+// Audio that came inside a shareable copy (window.__RL_EMB): used when this browser has none of its own for that set
+function audEmb(fid,si){
+  try{var E=window.__RL_EMB;if(!E||!E.clips||!E.clips[si])return null;
+    var nm=(A().files().filter(function(f){return f.id===fid})[0]||{}).name;if(nm!==E.name)return null;
+    if(localStorage.getItem("rlSetAudDel|"+fid+"|"+si))return null;return E.clips[si]}catch(e){return null}}
+function audUrl(fid,si){var v=null;try{v=localStorage.getItem(audK(fid,si))}catch(e){}if(v)return v;var m=audEmb(fid,si);return m?m.a:null}
+function audName(fid,si){var v=null;try{v=localStorage.getItem(audN(fid,si))}catch(e){}if(v)return v;var m=audEmb(fid,si);return m?m.n:null}
 // ---- Trailing-silence trim: the clip is left as-is in storage; we remember where the sound really ends (seconds) and play/stretch only up to there ----
 function audTK(fid,si){return "rlSetAudT4|"+fid+"|"+si}   // JSON {e:end seconds (0 = no trim), t:true clip length}. Real seconds, from decoding: the player's own "duration" is wrong for some MP3s
-function audTrimGet(fid,si){try{var v=localStorage.getItem(audTK(fid,si));if(v==null)return null;var o=JSON.parse(v);return {e:+o.e||0,t:+o.t||0}}catch(e){return null}}
+function audTrimGet(fid,si){try{var v=localStorage.getItem(audTK(fid,si));if(v==null){var m=audEmb(fid,si);if(m&&m.tr)return {e:+m.tr.e||0,t:+m.tr.t||0};return null}var o=JSON.parse(v);return {e:+o.e||0,t:+o.t||0}}catch(e){return null}}
 function audTrimSet(fid,si,o){try{localStorage.setItem(audTK(fid,si),JSON.stringify({e:o.e||0,t:o.t||0}))}catch(e){}}
 function audFindEnd(b){   // relative threshold on 20 ms windows: copes with noisy / dithered "silence"
   var n=b.length,sr=b.sampleRate,nc=b.numberOfChannels,ch=[],c,i,j,peak=0,v;
@@ -9231,7 +9256,7 @@ function openAudio(){
       if(f.size>40*1024*1024){toast("This audio is too big (limit 40 MB)",2800);return}
       var rd=new FileReader(),at=pend;
       rd.onload=function(){
-        var ok=true;try{localStorage.removeItem(audTK(fid,at));localStorage.setItem(audK(fid,at),String(rd.result));localStorage.setItem(audN(fid,at),f.name)}catch(x){ok=false}
+        var ok=true;try{localStorage.removeItem("rlSetAudDel|"+fid+"|"+at);localStorage.removeItem(audTK(fid,at));localStorage.setItem(audK(fid,at),String(rd.result));localStorage.setItem(audN(fid,at),f.name)}catch(x){ok=false}
         if(ok&&audUrl(fid,at)){if(at===curSi)changed=true;toast("🎧 Saved for Set "+(at+1)+" · checking for silence at the end…",2200);
           audDetect(String(rd.result)).then(function(o){audTrimSet(fid,at,o);
             toast(o.e>0?"✂ Silence at the end trimmed":"🎧 Saved · no silence found at the end. Tap ✂ Trim to cut by hand",3600);paint();
@@ -9299,7 +9324,7 @@ function openAudio(){
     var b=e.target.closest?e.target.closest("button[data-a]"):null;
     if(b){var a=b.getAttribute("data-a"),i=+b.getAttribute("data-i");
       if(a==="pick"){pend=i;var inp=$("rlAudIn");inp.value="";inp.click()}
-      else if(a==="del"){try{localStorage.removeItem(audK(fid,i));localStorage.removeItem(audN(fid,i));localStorage.removeItem(audTK(fid,i))}catch(x){}if(i===curSi)changed=true;paint()}
+      else if(a==="del"){try{localStorage.removeItem(audK(fid,i));localStorage.removeItem(audN(fid,i));localStorage.removeItem(audTK(fid,i));localStorage.setItem("rlSetAudDel|"+fid+"|"+i,"1")}catch(x){}if(i===curSi)changed=true;paint()}
       else if(a==="trim")trimUi(i);
       else if(a==="done")done();
       return}
