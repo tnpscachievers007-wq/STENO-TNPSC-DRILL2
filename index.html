@@ -9067,7 +9067,7 @@ function stopT(){
 // Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less).
 function cardMs(i){
   var its=R.items||[],n=its.length;if(!n)return 300;
-  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}]/gu);return Math.max(1,m?m.length:0)}   // letters only: no spaces, hyphens, digits or punctuation
+  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}   // letters and digits only: no spaces, hyphens or punctuation
   var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
   return Math.max(300,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
@@ -9166,23 +9166,24 @@ function audPrep(){
   a.onloadedmetadata=function(){
     if(R.audEl!==a)return;var d=a.duration;
     if(!(d>0)||!isFinite(d)){R.audFail=true;toast("Could not read the length of this audio",2800);return}
-    function fin(eff,stopAt){   // eff = seconds of sound that will really play
+    function fin(eff,stopAt,kind){   // eff = seconds of sound that will really play
       if(R.audEl!==a)return;
       a.__end=stopAt||0;
       var r=eff/cfg.setTime,c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
       if(Math.abs(c-r)>.001)toast("This clip needs "+r.toFixed(2)+"x speed, limited to "+c+"x",3800);
+      else toast((kind==="full"?"🔊 Full clip (no trim saved) ":"✂ Trimmed clip ")+eff.toFixed(1)+" s · speed "+c.toFixed(2)+"x",2600);
       audSyncSoon()}
     function go(o){
       if(R.audEl!==a)return;
       var tot=(o&&o.t>0)?o.t:d,en=(o&&o.e>0&&o.e<tot)?o.e:0;
-      if(!(en>0)){fin(tot,0);return}
+      if(!(en>0)){fin(tot,0,"full");return}
       // trimmed: cut the clip for real (the sound up to the trim point only), so the set plays exactly that part
       fetch(url).then(function(r){return r.arrayBuffer()}).then(audDecodeBuf).then(function(b){
         if(R.audEl!==a)return;
         if(!b){fin(en,en);return}   // cannot decode: fall back to stopping at the trim point
         var u;try{u=URL.createObjectURL(audWav(b,en))}catch(e){fin(en,en);return}
         a.__blob=u;
-        a.onloadedmetadata=function(){if(R.audEl!==a)return;a.onloadedmetadata=null;var d2=a.duration;fin((d2>0&&isFinite(d2))?d2:Math.min(en,b.duration),0)};
+        a.onloadedmetadata=function(){if(R.audEl!==a)return;a.onloadedmetadata=null;var d2=a.duration;fin((d2>0&&isFinite(d2))?d2:Math.min(en,b.duration),0,"trim")};
         a.onerror=function(){if(R.audEl===a){R.audFail=true;toast("Could not play this audio",2800)}};
         a.src=u;try{a.load()}catch(e){}
       }).catch(function(){fin(en,en)})}
@@ -9214,7 +9215,7 @@ function openAudio(){
   stopT();
   function done(){sh.onclick=null;closeSheet(true);if(changed&&R.run&&timed())restartSet();else arm()}
   function paint(){
-    var h='<div class="rl-card"><h2>🎧 Audio for each set</h2><p>Add one clip to a set. While that set runs on the timer, the clip is sped up or slowed down so it lasts exactly the set time'+(timed()?' ('+fmtDur(cfg.setTime)+')':' — turn the ⏱ timer ON to use it')+'. Saved in this browser.</p>';
+    var h='<div class="rl-card"><h2>🎧 Audio for each set <small style="font-weight:500;opacity:.5;font-size:11px">build 9</small></h2><p>Add one clip to a set. While that set runs on the timer, the clip is sped up or slowed down so it lasts exactly the set time'+(timed()?' ('+fmtDur(cfg.setTime)+')':' — turn the ⏱ timer ON to use it')+'. Saved in this browser.</p>';
     sets.forEach(function(st,i){var nm=audName(fid,i),has=!!audUrl(fid,i);
       h+='<div class="rl-arow'+(i===curSi?' cur':'')+'"><b>Set '+(i+1)+' · '+st.length+'</b><span>'+(has?'🎵 '+esc(nm||'audio')+((audTrimGet(fid,i)||{e:0}).e>0?' · ✂ '+audTrimGet(fid,i).e.toFixed(1)+'s':''):'no audio')+'</span>'+
         '<button type="button" class="rl-chip" data-a="pick" data-i="'+i+'">'+(has?'Change':'Add audio')+'</button>'+(has?'<button type="button" class="rl-chip" data-a="trim" data-i="'+i+'">✂ Trim</button>':'')+(has?'<button type="button" class="rl-chip" data-a="del" data-i="'+i+'">✕</button>':'')+'</div>'});
@@ -10720,7 +10721,10 @@ setInterval(tick,250); tick();
 </script>
 <script>
 if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
-  window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});
+  window.addEventListener("load",function(){
+    var had=!!navigator.serviceWorker.controller,gone=false;
+    navigator.serviceWorker.addEventListener("controllerchange",function(){if(had&&!gone){gone=true;location.reload()}});   // a new upload is live: load it
+    navigator.serviceWorker.register("./sw.js").then(function(r){try{r.update()}catch(e){}}).catch(function(){});});
 }
 </script>
 </body>
