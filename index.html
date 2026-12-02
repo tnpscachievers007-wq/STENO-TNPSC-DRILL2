@@ -9114,22 +9114,27 @@ function audN(fid,si){return "rlSetAudN|"+fid+"|"+si}
 function audUrl(fid,si){try{return localStorage.getItem(audK(fid,si))}catch(e){return null}}
 function audName(fid,si){try{return localStorage.getItem(audN(fid,si))}catch(e){return null}}
 // ---- Trailing-silence trim: the clip is left as-is in storage; we remember where the sound really ends (seconds) and play/stretch only up to there ----
-function audTK(fid,si){return "rlSetAudT|"+fid+"|"+si}   // 0 = nothing to trim
+function audTK(fid,si){return "rlSetAudT2|"+fid+"|"+si}   // 0 = nothing to trim
 function audTrimGet(fid,si){try{var v=localStorage.getItem(audTK(fid,si));return v==null?null:(+v||0)}catch(e){return null}}
 function audTrimSet(fid,si,v){try{localStorage.setItem(audTK(fid,si),String(v||0))}catch(e){}}
-function audFindEnd(b){
-  var n=b.length,sr=b.sampleRate,ch=[],c,i,last=-1,th=0.01;   // ~ -40 dB
-  for(c=0;c<b.numberOfChannels;c++)ch.push(b.getChannelData(c));
-  for(i=n-1;i>=0&&last<0;i--){for(c=0;c<ch.length;c++){if(Math.abs(ch[c][i])>th){last=i;break}}}
+function audFindEnd(b){   // relative threshold on 20 ms windows: copes with noisy / dithered "silence"
+  var n=b.length,sr=b.sampleRate,nc=b.numberOfChannels,ch=[],c,i,j,peak=0,v;
+  for(c=0;c<nc;c++)ch.push(b.getChannelData(c));
+  for(c=0;c<nc;c++){var d=ch[c];for(i=0;i<n;i+=8){v=d[i]<0?-d[i]:d[i];if(v>peak)peak=v}}
+  if(peak<=0)return 0;
+  var th=Math.max(0.004,peak*0.03),w=Math.max(1,Math.round(sr*0.02)),last=-1,sum,x;
+  for(var st=n-w;st>=0&&last<0;st-=w){sum=0;for(c=0;c<nc;c++)for(j=st;j<st+w;j++){x=ch[c][j];sum+=x*x}
+    if(Math.sqrt(sum/(w*nc))>th)last=st+w}
   if(last<0)return 0;
-  var end=Math.min(b.duration,(last+1)/sr+0.12);   // keep a tiny tail so the last word is not clipped
+  var end=Math.min(b.duration,last/sr+0.15);   // small tail so the last word is not clipped
   return (b.duration-end>0.25)?end:0}
-function audDecodeEnd(ab){return new Promise(function(res){
+function audDecodeBuf(ab){return new Promise(function(res){
   var AC=window.AudioContext||window.webkitAudioContext,ctx,done=false;
-  if(!AC)return res(0);
-  try{ctx=new AC()}catch(e){return res(0)}
+  if(!AC)return res(null);
+  try{ctx=new AC()}catch(e){return res(null)}
   function fin(v){if(done)return;done=true;try{ctx.close()}catch(e){}res(v)}
-  try{var p=ctx.decodeAudioData(ab,function(b){var v=0;try{v=audFindEnd(b)}catch(e){}fin(v)},function(){fin(0)});if(p&&p.catch)p.catch(function(){fin(0)})}catch(e){fin(0)}})}
+  try{var p=ctx.decodeAudioData(ab,function(b){fin(b)},function(){fin(null)});if(p&&p.catch)p.catch(function(){fin(null)})}catch(e){fin(null)}})}
+function audDecodeEnd(ab){return audDecodeBuf(ab).then(function(b){try{return b?audFindEnd(b):0}catch(e){return 0}})}
 function audDetect(url){return fetch(url).then(function(r){return r.arrayBuffer()}).then(audDecodeEnd).catch(function(){return 0})}
 function audStop(){
   var a=R.audEl;R.audEl=null;R.audOk=false;R.audFail=false;R.audDone=false;R.audGate=false;R.audBlocked=false;clearTimeout(R.audS);clearInterval(R.audT);
@@ -9183,7 +9188,7 @@ function openAudio(){
     var h='<div class="rl-card"><h2>🎧 Audio for each set</h2><p>Add one clip to a set. While that set runs on the timer, the clip is sped up or slowed down so it lasts exactly the set time'+(timed()?' ('+fmtDur(cfg.setTime)+')':' — turn the ⏱ timer ON to use it')+'. Saved in this browser.</p>';
     sets.forEach(function(st,i){var nm=audName(fid,i),has=!!audUrl(fid,i);
       h+='<div class="rl-arow'+(i===curSi?' cur':'')+'"><b>Set '+(i+1)+' · '+st.length+'</b><span>'+(has?'🎵 '+esc(nm||'audio'):'no audio')+'</span>'+
-        '<button type="button" class="rl-chip" data-a="pick" data-i="'+i+'">'+(has?'Change':'Add audio')+'</button>'+(has?'<button type="button" class="rl-chip" data-a="del" data-i="'+i+'">✕</button>':'')+'</div>'});
+        '<button type="button" class="rl-chip" data-a="pick" data-i="'+i+'">'+(has?'Change':'Add audio')+'</button>'+(has?'<button type="button" class="rl-chip" data-a="trim" data-i="'+i+'">✂ Trim</button>':'')+(has?'<button type="button" class="rl-chip" data-a="del" data-i="'+i+'">✕</button>':'')+'</div>'});
     h+='<input type="file" id="rlAudIn" accept="audio/*" style="display:none"><button type="button" class="rl-go" data-a="done">Done</button></div>';
     sh.innerHTML=h;sh.classList.add("on");sh.style.background="";
     var inp=$("rlAudIn");
@@ -9201,11 +9206,58 @@ function openAudio(){
         paint()};
       rd.onerror=function(){toast("Could not read this file",2800)};
       rd.readAsDataURL(f)}}
+  function trimUi(i){
+    var url=audUrl(fid,i);if(!url)return;
+    var saved=audTrimGet(fid,i)||0,dur=0,end=0,peaks=null,buf=null,pv=null;
+    function fm(t){t=Math.max(0,t);var m=Math.floor(t/60),r=t-m*60;return m+":"+(r<10?"0":"")+r.toFixed(2)}
+    sh.innerHTML='<div class="rl-card"><h2>✂ Trim Set '+(i+1)+' audio</h2><p>Move the red line to where the sound really ends (drag the slider or tap the wave). Everything after it is cut, and the rest is fitted to the set time.</p>'+
+      '<canvas id="rlTrC" width="640" height="120" style="width:100%;height:90px;border-radius:10px;background:rgba(127,127,127,.16);touch-action:none;display:block"></canvas>'+
+      '<input type="range" id="rlTrR" min="0" max="1" step="0.01" value="1" style="width:100%;margin:8px 0 2px">'+
+      '<div id="rlTrT" style="text-align:center;font-weight:700;margin:2px 0 8px">Loading…</div>'+
+      '<audio id="rlTrA" controls preload="auto" style="width:100%;margin-bottom:8px"></audio>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'+
+      '<button type="button" class="rl-chip" id="rlTrP">▶ Preview end</button>'+
+      '<button type="button" class="rl-chip" id="rlTrH">📍 Cut at play position</button>'+
+      '<button type="button" class="rl-chip" id="rlTrAu">✨ Auto</button>'+
+      '<button type="button" class="rl-chip" id="rlTrN">↺ No trim</button></div>'+
+      '<button type="button" class="rl-go" id="rlTrS">Save trim</button>'+
+      '<button type="button" class="rl-chip" id="rlTrX" style="margin-top:8px">Cancel</button></div>';
+    var A=$("rlTrA"),C=$("rlTrC"),R2=$("rlTrR"),T=$("rlTrT");
+    function stopPv(){clearInterval(pv);pv=null;try{A.pause()}catch(e){}}
+    function draw(){
+      var g=C.getContext("2d"),W=C.width,H=C.height;g.clearRect(0,0,W,H);if(!(dur>0))return;
+      var ex=end/dur*W,mid=H/2;
+      if(peaks){for(var k=0;k<peaks.length;k++){var x=k/peaks.length*W,h=Math.max(1,peaks[k]*(H-8));g.fillStyle=x<ex?"#7a7aff":"rgba(150,150,150,.45)";g.fillRect(x,mid-h/2,Math.max(1,W/peaks.length-1),h)}}
+      else{g.fillStyle="rgba(150,150,150,.4)";g.fillRect(0,mid-1,W,2)}
+      g.fillStyle="rgba(255,60,90,.14)";g.fillRect(ex,0,W-ex,H);
+      g.fillStyle="#ff3d5a";g.fillRect(ex-1.5,0,3,H)}
+    function label(){R2.value=end;T.textContent="Keep "+fm(end)+" of "+fm(dur)+(end<dur-.04?"  ·  cuts "+(dur-end).toFixed(2)+"s":"  ·  no trim");draw()}
+    function setEnd(v){end=Math.min(dur,Math.max(.2,v));label()}
+    A.onloadedmetadata=function(){dur=A.duration;if(!(dur>0)||!isFinite(dur)){T.textContent="Could not read this audio";return}
+      R2.max=dur;end=(saved>0&&saved<dur)?saved:dur;label()};
+    A.src=url;try{A.load()}catch(e){}
+    fetch(url).then(function(r){return r.arrayBuffer()}).then(audDecodeBuf).then(function(b){
+      if(!b)return;buf=b;var n=b.length,nb=320,per=Math.max(1,Math.floor(n/nb)),mx=0,pk=[];
+      for(var k=0;k<nb;k++){var m=0;for(var c=0;c<b.numberOfChannels;c++){var d=b.getChannelData(c);for(var j=k*per;j<Math.min(n,(k+1)*per);j+=4){var v=d[j]<0?-d[j]:d[j];if(v>m)m=v}}pk.push(m);if(m>mx)mx=m}
+      peaks=pk.map(function(v){return mx>0?Math.pow(v/mx,.6):0});draw()}).catch(function(){});
+    R2.oninput=function(){setEnd(+R2.value)};
+    function fromX(e){var r=C.getBoundingClientRect();setEnd((e.clientX-r.left)/r.width*dur)}
+    var drag=false;C.onpointerdown=function(e){drag=true;try{C.setPointerCapture(e.pointerId)}catch(x){}fromX(e)};
+    C.onpointermove=function(e){if(drag)fromX(e)};C.onpointerup=C.onpointercancel=function(){drag=false};
+    $("rlTrP").onclick=function(){stopPv();try{A.currentTime=Math.max(0,end-3);A.play()}catch(e){}
+      pv=setInterval(function(){if(A.currentTime>=end-.02)stopPv()},30)};
+    $("rlTrH").onclick=function(){if(A.currentTime>0)setEnd(A.currentTime);else toast("Play the audio and pause where the sound ends",2200)};
+    $("rlTrAu").onclick=function(){if(!buf){toast("Auto-detect is not available for this file. Use the slider.",2600);return}
+      var v=audFindEnd(buf);if(v>0){setEnd(v)}else{setEnd(dur);toast("No silence found at the end. Set it by hand.",2600)}};
+    $("rlTrN").onclick=function(){setEnd(dur)};
+    $("rlTrS").onclick=function(){stopPv();audTrimSet(fid,i,(end>=dur-.04)?0:end);if(i===curSi)changed=true;toast(end>=dur-.04?"No trim":"✂ Trim saved",1600);paint()};
+    $("rlTrX").onclick=function(){stopPv();paint()}}
   sh.onclick=function(e){
     var b=e.target.closest?e.target.closest("button[data-a]"):null;
     if(b){var a=b.getAttribute("data-a"),i=+b.getAttribute("data-i");
       if(a==="pick"){pend=i;var inp=$("rlAudIn");inp.value="";inp.click()}
       else if(a==="del"){try{localStorage.removeItem(audK(fid,i));localStorage.removeItem(audN(fid,i));localStorage.removeItem(audTK(fid,i))}catch(x){}if(i===curSi)changed=true;paint()}
+      else if(a==="trim")trimUi(i);
       else if(a==="done")done();
       return}
     if(e.target===sh)done()};

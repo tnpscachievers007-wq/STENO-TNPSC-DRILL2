@@ -1,5 +1,5 @@
 /* Steno + TNPSC Drill — service worker (works on GitHub Pages, any sub-path) */
-const VERSION = 'steno-drill-v2';          // bump this (v2, v3 ...) whenever you upload a new index.html
+const VERSION = 'steno-drill-v3';          // bump this (v2, v3 ...) whenever you upload a new index.html
 const CORE = [
   './',
   './index.html',
