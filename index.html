@@ -9067,7 +9067,7 @@ function stopT(){
 // Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less).
 function cardMs(i){
   var its=R.items||[],n=its.length;if(!n)return 300;
-  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return Math.max(1,t.replace(/\s+/g,"").length)}
+  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}]/gu);return Math.max(1,m?m.length:0)}   // letters only: no spaces, hyphens, digits or punctuation
   var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
   return Math.max(300,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
