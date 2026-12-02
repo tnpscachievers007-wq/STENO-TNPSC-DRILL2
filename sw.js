@@ -1,59 +1,49 @@
-// Steno Drill service worker. Upload next to index.html in the GitHub repo.
-// Change the number in CACHE each time you upload a new index.html, so phones and laptops pick it up.
-const CACHE = "steno-drill-v19";
-const FILES = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon-192.png",
-  "./apple-touch-icon.png"
-];
+/* Steno Drill service worker: app shell works offline, updates arrive when online. */
+const CACHE = "steno-drill-v3-manual-sets";
+const SHELL = ["./", "./index.html", "./manifest.webmanifest"];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      // add one by one, so a missing icon never blocks the install
-      Promise.all(FILES.map((f) => cache.add(f).catch(() => null)))
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(CACHE).then((c) =>
+      Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))
     ).then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin) return;   // voices, sync database etc. go straight to the network
 
-  const isPage = req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html");
-
-  if (isPage) {
-    // pages: try the network first so a new upload shows up, fall back to the saved copy when offline
-    event.respondWith(
+  // Page itself: network first (so a new index.html shows up at once), cache when offline.
+  if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
+    e.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match(req).then((r) => r || caches.match("./index.html") || caches.match("./")))
+      }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
     );
     return;
   }
 
-  // everything else: saved copy first, then the network
-  event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-      }
-      return res;
-    }))
+  // Everything else on this site: cache first, refresh in the background.
+  e.respondWith(
+    caches.match(req).then((hit) => {
+      const net = fetch(req).then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+        return res;
+      }).catch(() => hit);
+      return hit || net;
+    })
   );
 });

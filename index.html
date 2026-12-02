@@ -1736,6 +1736,7 @@ body.game-mode .card .answer-text{background:linear-gradient(90deg,#8a3dff,#ff3d
         <button type="button" class="lib-top-btn" id="topImportBtn"><span>📄 IMPORT HTML FILE</span><small>Game starts on that file</small></button>
         <button type="button" class="lib-top-btn gm" id="topGameBtn"><span>🎮 GAME MODE</span><small>Set your cards for the day</small></button>
         <button type="button" class="lib-top-btn rl" id="topReelsBtn"><span>🎞️ REELS MODE</span><small>Swipe · learn · repeat · same save as Game mode</small></button>
+        <button type="button" class="lib-top-btn tool" id="topSplitBtn" style="border-color:#d62976;color:#d62976"><span>✂ SPLIT SETS · FULL SCREEN</span><small>You choose where each set ends · travels with the file</small></button>
       <div class="lib-box" id="fileBox" style="grid-column:1/-1;margin:0">
         <h3>🗂️ Your files <span id="fileCount" style="color:var(--text-faint); font-weight:500; font-size:12.5px;"></span></h3>
         <p class="hint">Every HTML file you import is kept as its own separate file. Tap <strong>Edit</strong> on a file to work on it. Everything in the library tools below (words, images, audio, export, shareable copy) only changes the file you picked. Game mode lets you play any of your files.</p>
@@ -3146,6 +3147,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var ks = document.getElementById("fileKindSel");
     if(ks) ks.value = k;
   }
+  // Manual Reels sets live on the file as the cards that START a new set. Shared files carry them as card positions (ids change on import).
+  function splitsToIdx(words, ids){ var s = {}; (ids || []).forEach(function(x){ s[x] = 1; }); var o = []; (words || []).forEach(function(w, i){ if(i > 0 && s[w.id]) o.push(i); }); return o; }
+  function splitsToIds(words, idx){ var o = []; (idx || []).forEach(function(i){ var w = (words || [])[i]; if(w && i > 0) o.push(w.id); }); return o; }
   function addFile(name, words, kind){
     var f = { id: "f" + uid(), name: uniqueFileName(name || ("File " + (state.files.length + 1))), words: words || [],
               kind: kind || ((words && words.length) ? inferKind(words) : (state.files.length ? activeKind() : "steno")) };
@@ -3220,7 +3224,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var act = activeFile();
     state.files.forEach(function(f){
       var ws = (act && f.id === act.id) ? state.words : f.words;
-      parts.push(f.id + "|" + f.name + "|" + (f.kind || "") + "|" + ws.length);
+      parts.push(f.id + "|" + f.name + "|" + (f.kind || "") + "|" + ws.length + "|" + (f.splits ? f.splits.join(",") : ""));
       ws.forEach(function(w){
         var im = w.image, au = w.audio;
         parts.push(w.id + "|" + w.text + "|" + (w.answer || "") + "|" + (w.answerBak || "") + "|" +
@@ -3244,7 +3248,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(libParsed){
       if(libParsed.files && libParsed.files.length){
         state.files = libParsed.files.map(function(f){
-          return { id: f.id || ("f" + uid()), name: f.name || "File", words: f.words || [], kind: f.kind || inferKind(f.words || []) };
+          return { id: f.id || ("f" + uid()), name: f.name || "File", words: f.words || [], kind: f.kind || inferKind(f.words || []), splits: Array.isArray(f.splits) ? f.splits : undefined };
         });
         useFile(libParsed.activeFileId);
       } else {
@@ -3294,6 +3298,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       try{
         var embFile = addFile(EMBEDDED_STATE.name || "File 1", EMBEDDED_STATE.words || [], EMBEDDED_STATE.kind);
         useFile(embFile.id);
+        var sp0 = splitsToIds(embFile.words, EMBEDDED_STATE.splits); if(sp0.length) embFile.splits = sp0;
         state.settings = EMBEDDED_STATE.settings || state.settings;
         save();
       }catch(e){ console.warn("Could not load embedded library:", e); }
@@ -4455,7 +4460,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   });
 
   document.getElementById("exportBtn").addEventListener("click", function(){
-    var blob = new Blob([JSON.stringify({words:state.words, mastery:state.mastery, settings:state.settings, stats:state.stats, daily:state.daily, goal:state.goal}, null, 2)], {type:"application/json"});
+    var blob = new Blob([JSON.stringify({words:state.words, mastery:state.mastery, settings:state.settings, stats:state.stats, daily:state.daily, goal:state.goal, splits: splitsToIdx(state.words, (activeFile() || {}).splits)}, null, 2)], {type:"application/json"});
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "steno-drill-library.json";
@@ -4531,6 +4536,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       try{
         var data = JSON.parse(r.result);
         if(data.words) state.words = data.words;
+        if(data.splits && activeFile()) activeFile().splits = splitsToIds(state.words, data.splits);
         if(data.mastery) state.mastery = data.mastery;
         if(data.stats) state.stats = data.stats;
         if(data.daily) state.daily = data.daily;
@@ -4780,8 +4786,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     // pairing visible paragraphs with visible images in order.
     var embedded = extractEmbeddedState(htmlText);
     if(embedded && embedded.words && embedded.words.length){
-      var newWords = [], addedImages = 0, addedAudio = 0;
-      embedded.words.forEach(function(w){
+      var newWords = [], addedImages = 0, addedAudio = 0, idxMap = {};
+      embedded.words.forEach(function(w, oi){
         var text = (w && w.text ? String(w.text) : "").trim();
         var isq = !!w && typeof w.answer === "string";
         var ansT = isq ? w.answer.trim() : "";
@@ -4794,12 +4800,14 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         };
         if(isq) nw.answer = ansT;
         newWords.push(nw);
+        idxMap[oi] = newWords.length - 1;
         if(w && w.image) addedImages++;
         if(w && w.audio) addedAudio++;
       });
       if(newWords.length > 0){
         var useEmbName = embedded.name && (!baseName || /^steno-drill/i.test(baseName));
         var nf = finishImport(useEmbName ? embedded.name : (baseName || embedded.name || "Imported file"), newWords, embedded.kind || inferKind(newWords));
+        try{ if(!appendMode && Array.isArray(embedded.splits)){ var sp1 = []; embedded.splits.forEach(function(oi){ var ni = idxMap[oi]; if(ni > 0 && newWords[ni]) sp1.push(newWords[ni].id); }); if(sp1.length){ nf.splits = sp1; save(); } } }catch(e){}
         return "\"" + nf.name + "\": " + newWords.length + " word(s)" +
           (addedImages ? ", " + addedImages + " with images" : "") +
           (addedAudio ? ", " + addedAudio + " with audio" : "") + ".";
@@ -4903,7 +4911,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       return;
     }
     try{
-      var embed = { name: (activeFile() || {}).name || "File 1", kind: activeKind(), words: state.words, settings: state.settings };
+      var embed = { name: (activeFile() || {}).name || "File 1", kind: activeKind(), words: state.words, settings: state.settings, splits: splitsToIdx(state.words, (activeFile() || {}).splits) };
       var embedJson = JSON.stringify(embed).replace(/</g, "\\u003c");
       var instanceId = uid();
       var html = "<!DOCTYPE html>\n" + PRISTINE_HTML;
@@ -7893,6 +7901,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       save(); renderTrainer();
     },
     // ---- Reels mode bridge ----
+    activeId: function(){ return state.activeFileId; },
+    getSplits: function(fileId){ var f = fileById(fileId); return f && Array.isArray(f.splits) ? f.splits.slice() : []; },
+    setSplits: function(fileId, arr){ var f = fileById(fileId); if(!f) return false; if(arr && arr.length) f.splits = arr.slice(); else delete f.splits; save(); return true; },
     reelCards: function(fileId){
       var f = fileById(fileId);
       if(!f) return [];
@@ -8161,7 +8172,7 @@ function sj(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function mk(tag,id,cls,html){var e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;if(html!=null)e.innerHTML=html;document.body.appendChild(e);return e}
-var cfg=Object.assign({autoScroll:true,file:null,files:[],dir:"s2w",order:true,target:10000,setSize:0,setRandom:false,rev:2,miss:7,orient:"auto",missDef:3,missDefOn:true,r3On:true,miss3:8,knewNeed:3,pace:10,tts:false,missA:5,missB:8,sfx:true,txt:100,img:100,ui:true,clean:false},lj("stenoReelsCfg2",{}));
+var cfg=Object.assign({autoScroll:true,file:null,files:[],dir:"s2w",order:true,target:10000,setSize:0,setRandom:false,rev:2,miss:7,orient:"auto",missDef:3,missDefOn:true,r3On:true,miss3:8,knewNeed:3,pace:10,tts:false,missA:5,missB:8,sfx:true,txt:100,img:100,ui:true,clean:false,manual:true},lj("stenoReelsCfg2",{}));
 var R={open:false,run:false,items:[],idx:0,done:0,knew:0,missed:0,score:0,combo:0,maxCombo:0,ms:0,startDone:0,paused:false,holdP:false,rev:{},jud:{},tr:null,tm:null,fi:0,si:0,mi:0,sets:[],sc:{},fl:[],modes:["s2w"],rKnew:0,rMiss:0,hist:[],kc:{},seed:1,missIds:[],fileName:"",retry:false,target:10000,setSize:0,setRandom:false,modeStart:0,pre:0,all:[],judIds:[],retryIds:[],quiet:false};
 function cleanCfg(){
   if(!cfg.file&&Array.isArray(cfg.files)&&cfg.files.length)cfg.file=cfg.files[0];delete cfg.files;
@@ -8169,7 +8180,7 @@ function cleanCfg(){
   cfg.target=Math.max(1,Math.round(+cfg.target)||10000);cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;
   cfg.rev=Math.max(1,Math.round(+cfg.rev)||2);cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);cfg.missDef=Math.min(9999,Math.max(1,Math.round(+cfg.missDef)||3));cfg.missDefOn=cfg.missDefOn!==false;if(cfg.orient!=="portrait"&&cfg.orient!=="landscape")cfg.orient="auto";cfg.r3On=cfg.r3On!==false;cfg.miss3=Math.min(9999,Math.max(1,Math.round(+cfg.miss3)||8));cfg.missW=Math.min(9999,Math.max(1,Math.round(+cfg.missW)||cfg.miss));cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);
   cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));cfg.dimg=Math.min(400,Math.max(20,Math.round(+cfg.dimg)||100));cfg.rimg=Math.min(400,Math.max(20,Math.round(+cfg.rimg)||100));
-  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean}
+  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false}
 function T(){return R.run?R.target:cfg.target}
 window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,sheet:sheetOn()}};
 // Knew-it counts are the same object Game mode uses
@@ -8292,6 +8303,7 @@ function splitSets(ids,size){var n=ids.length,out=[],i;if(!n)return out;
 function getSets(fid){
   if(R.sc[fid])return R.sc[fid];
   var seen={},ids=[];["w2s","s2w"].forEach(function(d){A().ids(fid,d).forEach(function(x){var w=x.slice(0,-5);if(!seen[w]){seen[w]=1;ids.push(w)}})});
+  var mn=manualSets(fid,ids);if(mn)return R.sc[fid]=mn;   // your own split wins (file order, no shuffle)
   if(R.setRandom){var h=(R.seed|0)||1,i,j,t;for(i=0;i<fid.length;i++)h=(Math.imul(h^fid.charCodeAt(i),16777619)>>>0)||1;
     var rnd=function(){h=(h+0x6D2B79F5)|0;var x=Math.imul(h^(h>>>15),1|h);x=(x+Math.imul(x^(x>>>7),61|x))^x;return((x^(x>>>14))>>>0)/4294967296};
     for(i=ids.length-1;i>0;i--){j=Math.floor(rnd()*(i+1));t=ids[i];ids[i]=ids[j];ids[j]=t}}
@@ -8329,25 +8341,59 @@ function applyOrient(){var r=$("rlRoot"),b=$("rlRot");if(!r)return;var vv=window
   try{fitPad()}catch(x){}
   try{var f=$("rlFeed");if(f){var i=Math.round(f.scrollTop/Math.max(1,f.clientHeight));setTimeout(function(){var hh=f.clientHeight;if(hh)f.scrollTop=i*hh},60)}}catch(x){}}
 window.addEventListener("resize",function(){applyOrient()});window.addEventListener("orientationchange",function(){setTimeout(applyOrient,150);setTimeout(applyOrient,500)});if(window.visualViewport)window.visualViewport.addEventListener("resize",function(){applyOrient()});
+function spCss(){return [
+"#rlSplit{display:none;position:fixed;inset:0;z-index:20000;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;background:#0b0b14;color:#fff;flex-direction:column;font-family:inherit;-webkit-user-select:none;user-select:none}",
+"#rlSplit.on{display:flex}",
+"#rlSplit .sp-h{padding:10px 12px 8px;background:#14141f;border-bottom:1px solid #fff2}",
+"#rlSplit .sp-t{font-weight:900;font-size:18px;display:flex;flex-direction:column;gap:3px}",
+"#rlSplit .sp-t small{font-size:12px;font-weight:700;opacity:.8;line-height:1.35}",
+"#rlSplit .sp-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}",
+"#rlSplit .sp-b button{height:40px;padding:0 14px;border-radius:20px;border:1px solid #fff3;background:#ffffff22;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}",
+"#rlSplit .sp-b button.ok{background:linear-gradient(110deg,#2e7d32,#43a047);margin-left:auto}",
+"#rlSplit .sp-n{display:flex;gap:6px;align-items:center}",
+"#rlSplit .sp-n input{width:64px;height:40px;border-radius:12px;border:1px solid #fff4;background:#0e0e14;color:#fff;font:inherit;font-size:16px;text-align:center;-webkit-user-select:text;user-select:text}",
+"#rlSplit .sp-k{margin-top:8px;font-size:12px;opacity:.85;line-height:1.5}",
+"#rlSplit .sp-l{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 45vh;max-width:780px;width:100%;margin:0 auto;box-sizing:border-box}",
+"#rlSplit .sp-sh{display:none;margin:16px 0 6px;padding:9px 12px;border-radius:12px;font-weight:900;font-size:14px;letter-spacing:.03em;cursor:pointer;color:#fff;background:linear-gradient(110deg,#fa7e1e,#d62976)}",
+"#rlSplit .sp-sh.on{display:block}",
+"#rlSplit .sp-sh.p1{background:linear-gradient(110deg,#4f5bd5,#962fbf)}",
+"#rlSplit .sp-r{display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 8px 6px 10px;margin:3px 0;border-radius:12px;background:#1b1b28;border:2px solid transparent;cursor:pointer}",
+"#rlSplit .sp-r.p0{box-shadow:inset 5px 0 #fa7e1e}",
+"#rlSplit .sp-r.p1{box-shadow:inset 5px 0 #6c6cf0}",
+"#rlSplit .sp-r.cur{border-color:#feda75;background:#272740}",
+"#rlSplit .sp-r.end{margin-bottom:4px}",
+"#rlSplit .sp-i{min-width:34px;font-size:12px;opacity:.6;text-align:right;font-variant-numeric:tabular-nums}",
+"#rlSplit .sp-r img{height:46px;max-width:38%;object-fit:contain;background:#fff;border-radius:8px;padding:2px}",
+"#rlSplit .sp-w{flex:1;min-width:0;display:flex;flex-direction:column}",
+"#rlSplit .sp-w b{font-size:18px;word-break:break-word}",
+"#rlSplit .sp-w i{font-size:13px;opacity:.7;font-style:normal}",
+"#rlSplit .sp-x{flex:none;width:48px;height:44px;border-radius:12px;border:1px solid #fff3;background:#ffffff1a;color:#fff;font-size:20px;cursor:pointer}",
+"#rlSplit .sp-r.end .sp-x{background:#d62976;border-color:#d62976}",
+"#rlSplit select{max-width:100%;height:34px;margin-left:6px;border-radius:10px;border:1px solid #fff4;background:#0e0e14;color:#fff;font:inherit;font-size:14px}",
+"#rlSplit #spToast{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgba(0,0,0,.85);border:1px solid #fff3;font-weight:900;font-size:14px;display:none;z-index:3}",
+"#rlSplit #spToast.on{display:block}"
+].join("")}
 function boot(){
-  ["reelsModeBtn","rlRoot","rlStyle"].forEach(function(i){var e=$(i);if(e&&e.parentNode)e.parentNode.removeChild(e)});
-  var st=document.createElement("style");st.id="rlStyle";st.textContent=css()+css2()+rotCss();document.head.appendChild(st);
+  ["reelsModeBtn","rlRoot","rlStyle","rlSplit"].forEach(function(i){var e=$(i);if(e&&e.parentNode)e.parentNode.removeChild(e)});
+  var st=document.createElement("style");st.id="rlStyle";st.textContent=css()+css2()+rotCss()+spCss();document.head.appendChild(st);
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
-  '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
+  '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button type="button" id="rlSplitBtn" title="Split the sets yourself (S)">✂ Split</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
   '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
   '<div class="rl-row"><span id="rlClock"></span><span id="rlBatt"></span><span id="rlPace"></span></div>'+
   '<div class="rl-row"><button class="wide" id="rlFile"></button><button class="wide" id="rlMode"></button></div><div id="rlRounds"></div><div id="rlSched"></div></div></div><div id="rlToast"></div><div id="rlSheet"></div>');
+  mk("div","rlSplit","");
   var tb=document.getElementById("topReelsBtn");if(tb)tb.addEventListener("click",quickStart);
+  var tsb=document.getElementById("topSplitBtn");if(tsb)tsb.addEventListener("click",function(){spOpenLib()});
   $("rlQuit").onclick=quit;
   (function(){var box=$("rlWpm"),h="";for(var w=10;w<=120;w+=10)h+='<button type="button" data-w="'+w+'" title="Dictation '+w+' words per minute">'+w+'</button>';box.innerHTML=h;
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;
+  $("rlSet").onclick=svOpen;$("rlSplitBtn").onclick=function(){spOpen()};
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -8404,14 +8450,14 @@ function boot(){
   window.addEventListener("keydown",onKey,true);
   // Mouse in Reels mode: scroll button (middle click) = pause / resume, anywhere on the reels screen.
   window.addEventListener("pointerdown",function(e){
-    if(!R.open||sheetOn()||D.rev||e.pointerType!=="mouse"||e.button!==1)return;
+    if(!R.open||sheetOn()||SPL.on||D.rev||e.pointerType!=="mouse"||e.button!==1)return;
     e.preventDefault();e.stopPropagation();togglePause()},true);
   window.addEventListener("mousedown",function(e){if(R.open&&!sheetOn()&&e.button===1)e.preventDefault()},true);
   // Right click = knew it, wherever the cursor is on the Reels screen (top bar, buttons, edges, cards).
   // Skipped while a panel is open (settings sheet, editor, stroke viewer, dictation, crop) and in text boxes.
   window.addEventListener("pointerdown",function(e){
     if(!R.open||e.pointerType!=="mouse"||e.button!==2)return;
-    if(sheetOn()||ED.on||SV.on||D.on||(A().cropOpen&&A().cropOpen()))return;
+    if(sheetOn()||SPL.on||ED.on||SV.on||D.on||(A().cropOpen&&A().cropOpen()))return;
     if(document.body.classList.contains("rl-watch"))return;
     var t=e.target&&e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||""))return;
     e.preventDefault();e.stopPropagation();judge("knew",null,true)},true);
@@ -8424,6 +8470,7 @@ function boot(){
 function syncUi(){document.body.classList.toggle("rl-ui-off",!cfg.ui);document.body.classList.toggle("rl-clean",!!cfg.clean);$("rlClean").textContent=cfg.clean?"👁":"🙈";$("rlMute").textContent=cfg.sfx?"🔊":"🔇";fitPad()}
 function fitPad(){var t=$("rlTop");if(t)$("rlRoot").style.setProperty("--rl-pad",Math.round(t.offsetHeight+8)+"px")}
 function onKey(e){
+  if(SPL.on){spKey(e);e.stopImmediatePropagation();return}
   if(!R.open)return;
   if(A().cropOpen&&A().cropOpen())return;
   if(sheetOn()){var t=e.target&&e.target.tagName;if(e.key==="Escape"&&R.run){closeSheet();e.preventDefault()}if(!/INPUT/.test(t||""))e.stopImmediatePropagation();return}
@@ -8437,7 +8484,7 @@ function onKey(e){
   else if(k===" "||k==="Spacebar"||e.code==="Space"){if(!e.repeat)judge("knew",null,true)}else if(k==="Enter")reveal();
   else if(k==="y"||k==="Y"||k==="ArrowRight")judge("knew",null,true);
   else if(k==="n"||k==="N"||k==="m"||k==="M"||k==="ArrowLeft")judge("missed");
-  else if(k==="p"||k==="P")togglePause();else if(k==="r"||k==="R")speakCur();else if(k==="u"||k==="U"||((k==="z"||k==="Z")&&(e.ctrlKey||e.metaKey)))undoLast();else if((k==="e"||k==="E")&&!e.ctrlKey&&!e.metaKey)edOpen();else u=false;
+  else if(k==="p"||k==="P")togglePause();else if(k==="r"||k==="R")speakCur();else if(k==="u"||k==="U"||((k==="z"||k==="Z")&&(e.ctrlKey||e.metaKey)))undoLast();else if((k==="e"||k==="E")&&!e.ctrlKey&&!e.metaKey)edOpen();else if((k==="s"||k==="S")&&!e.ctrlKey&&!e.metaKey&&!e.altKey)spOpen();else u=false;
   e.stopImmediatePropagation();if(u)e.preventDefault();
 }
 
@@ -8477,7 +8524,7 @@ function openSheet(mode){
   function num(k,l,min){return '<div class="rl-row"><label>'+l+'</label><div class="rl-stp"><input type="number" inputmode="numeric" min="'+min+'" data-n="'+k+'" value="'+(cfg[k]||"")+'"></div></div>'}
   var run=lj("stenoGameRun",null),canRes=!live&&run&&run.target>0&&run.done<run.target;
   var cf=files.filter(function(x){return x.id===cfg.file})[0],n=cf?(cf.words||0):0;
-  var lens=splitSets(new Array(n),cfg.setSize).map(function(x){return x.length});
+  var lens=manualLens(cfg.file)||splitSets(new Array(n),cfg.setSize).map(function(x){return x.length});
   var h='<div class="rl-card"><h2>'+(live?'⚙ Settings':'🎞️ Reels mode')+'</h2><p>'+(live?'Cards done stay counted. Pick Apply to restart the round with new choices.':'Set your cards for the day. It keeps going until every card is done.')+'</p>';
   if(canRes)h+='<button type="button" class="rl-go sec" id="rlResume">▶ Resume · '+run.done+' of '+run.target+' done</button>';
   h+='<div class="rl-row"><label>Start file · then the next files automatically</label><div class="rl-chips">'+files.map(function(f){return chip("file",f.id,esc(f.name)+" · "+f.words,cfg.file===f.id)}).join("")+'</div></div>';
@@ -8485,6 +8532,8 @@ function openSheet(mode){
   h+=num("target","Cards for today",1);
   h+='<div class="rl-row"><label>Cards in each set (empty = Auto)</label><div class="rl-stp"><input type="number" inputmode="numeric" min="0" data-n="setSize" placeholder="Auto" value="'+(cfg.setSize||"")+'"></div><div class="rl-chips" style="margin-top:8px">'+[[0,"Auto"],[10,"10"],[20,"20"],[30,"30"],[50,"50"]].map(function(p){return chip("sz",p[0],p[1],cfg.setSize===p[0])}).join("")+'</div></div>';
   h+='<div class="rl-row"><label>Random sets</label><div class="rl-chips">'+chip("setRandom","1","🎲 ON",cfg.setRandom)+chip("setRandom","0","OFF · file order",!cfg.setRandom)+'</div></div>';
+  var mL=manualLens(cfg.file);
+  h+='<div class="rl-row"><label>✂ Manual sets · you decide where each set ends (own split of the file, saved)</label><div class="rl-chips">'+chip("manual","1","✂ ON",cfg.manual)+chip("manual","0","OFF · automatic",!cfg.manual)+'</div><button type="button" class="rl-go sec" id="rlSplitOpen">✂ Split this file into sets…'+(mL?" · "+mL.length+" sets saved":"")+'</button></div>';
   var curFid=live&&R.fl&&R.fl[R.fi]?R.fl[R.fi]:null,curSets=curFid?getSets(curFid):[];
   if(live&&curSets.length>=1){var jm=R.jm||R.modes[R.mi];
     h+='<div class="rl-row"><label>Mode for the set you pick</label><div class="rl-chips">'+chip("pmode","s2w","Stroke/Question → Word/Answer",jm==="s2w")+chip("pmode","w2s","Word/Answer → Stroke/Question",jm==="w2s")+'</div></div>';
@@ -8518,11 +8567,13 @@ function openSheet(mode){
     else if(g==="auto")cfg.autoScroll=!cfg.autoScroll;
     else if(g==="setRandom")cfg.setRandom=v==="1";
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
+    else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
     else if(g==="r3On")cfg.r3On=v==="1";
     else if(g==="missDefOn")cfg.missDefOn=v==="1";
     else cfg[g]=v;
     saveCfg();again()};
   [].forEach.call(sh.querySelectorAll("[data-n]"),function(i){i.onchange=function(){var v=Math.round(parseFloat(i.value));cfg[i.dataset.n]=v>0?v:(i.dataset.n==="setSize"?0:1);saveCfg();if(i.dataset.n==="target"&&R.run){R.target=cfg.target;saveRun();hud()}if(i.dataset.n==="setSize")again();if(i.dataset.n==="missA"||i.dataset.n==="missB"||i.dataset.n==="miss"||i.dataset.n==="missW"||i.dataset.n==="miss3")hud()}});
+  var so=$("rlSplitOpen");if(so)so.onclick=function(){spOpen(cfg.file,true,mode)};
   $("rlImg").oninput=function(){cfg.img=+this.value;$("rlImgV").textContent=this.value;saveCfg();vars()};
   $("rlTxt").oninput=function(){cfg.txt=+this.value;$("rlTxtV").textContent=this.value;saveCfg();vars()};
   if(live){$("rlOk").onclick=closeSheet;$("rlNew").onclick=function(){if(!cfg.file)return;closeSheet(true);startNew()};$("rlApply").onclick=function(){if(!cfg.file)return;closeSheet(true);R.setSize=cfg.setSize;R.setRandom=cfg.setRandom;R.target=cfg.target;R.sc={};R.modeStart=0;R.modes=modeOrder();R.fl=fileOrder(cfg.file);if(!pass(0,0,0,null))finish()}}
@@ -8762,6 +8813,129 @@ function dictPaint(grow){
   if(grow&&st.lastElementChild&&st.lastElementChild.scrollIntoView){try{st.lastElementChild.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}}}
 
 // ---------- Set view: every stroke and word of the current set on one full screen ----------
+// ---------- Manual sets: you decide where every set ends (saved per file, used by Reels) ----------
+function spGetS(fid){var a=[];try{a=A().getSplits?A().getSplits(fid):[]}catch(e){}if(a&&a.length)return a;var o=lj("stenoReelsSplits",{});return(o&&o[fid])||[]}
+function spPutS(fid,arr){try{if(A().setSplits)A().setSplits(fid,arr)}catch(e){}var o=lj("stenoReelsSplits",{});if(o&&o[fid]){delete o[fid];sj("stenoReelsSplits",o)}}
+function fileIds(fid){var seen={},ids=[];["w2s","s2w"].forEach(function(d){A().ids(fid,d).forEach(function(x){var w=x.slice(0,-5);if(!seen[w]){seen[w]=1;ids.push(w)}})});return ids}
+// ids = cards of the file in file order. A saved split is the list of cards that START a new set.
+function manualSets(fid,ids){
+  if(!cfg.manual)return null;var m=spGetS(fid);if(!m||!m.length)return null;
+  var pos={},cuts=[];ids.forEach(function(w,i){if(!(w in pos))pos[w]=i});
+  m.forEach(function(id){var p=pos[id];if(p>0&&cuts.indexOf(p)<0)cuts.push(p)});
+  if(!cuts.length)return null;cuts.sort(function(a,b){return a-b});
+  var out=[],s=0;cuts.forEach(function(c){out.push(ids.slice(s,c));s=c});out.push(ids.slice(s));return out}
+function manualLens(fid){try{var s=manualSets(fid,fileIds(fid));return s?s.map(function(x){return x.length}):null}catch(e){return null}}
+var SPL={on:false,fid:null,ids:[],cut:{},cur:0,undo:[],dirty:{},paused:false,liveFid:null,first:null,fromSheet:false,mode:"",sh:[],rw:[]};
+function spT(t,ms){var e=$("spToast");if(e){e.textContent=t;e.classList.add("on");clearTimeout(spT.t);spT.t=setTimeout(function(){e.classList.remove("on")},ms||1300)}else if(R.open)toast(t,ms)}
+function spSave(){var a=[];SPL.ids.forEach(function(id,i){if(i>0&&SPL.cut[id])a.push(id)});spPutS(SPL.fid,a)}
+function spStarts(){var s=[0],i;for(i=1;i<SPL.ids.length;i++)if(SPL.cut[SPL.ids[i]])s.push(i);return s}
+function spBounds(i){var st=spStarts(),k=0,j;for(j=0;j<st.length;j++)if(st[j]<=i)k=j;return{a:st[k],b:k+1<st.length?st[k+1]:SPL.ids.length,k:k}}
+function spPaint(){
+  var st=spStarts(),n=SPL.ids.length,k,i,a,b,lens=[];
+  for(i=0;i<n;i++)SPL.sh[i].className="sp-sh";
+  for(k=0;k<st.length;k++){a=st[k];b=k+1<st.length?st[k+1]:n;lens.push(b-a);
+    SPL.sh[a].className="sp-sh on p"+(k%2);SPL.sh[a].textContent="SET "+(k+1)+" \u00b7 "+(b-a)+" cards"+(a>0?"   \u00b7  tap here to merge with the set above":"");
+    for(i=a;i<b;i++)SPL.rw[i].className="sp-r p"+(k%2)+(i===b-1&&b<n?" end":"")+(i===SPL.cur?" cur":"")}
+  var s=$("spSum");if(s)s.textContent=st.length+" set"+(st.length>1?"s":"")+" \u00b7 "+n+" cards \u00b7 "+lens.slice(0,14).join(" + ")+(lens.length>14?" \u2026":"")}
+function spCommit(){SPL.dirty[SPL.fid]=true;spSave();spPaint()}
+function spPush(){SPL.undo.push(Object.keys(SPL.cut));if(SPL.undo.length>200)SPL.undo.shift()}
+function spUndo(){var s=SPL.undo.pop();if(!s){spT("Nothing to undo",900);return}SPL.cut={};s.forEach(function(k){SPL.cut[k]=1});spCommit()}
+// the set ends after card i (a cut before card i+1); same call again removes it
+function spToggle(i){if(i<0||i>=SPL.ids.length-1)return false;var id=SPL.ids[i+1],had=!!SPL.cut[id];spPush();if(had)delete SPL.cut[id];else SPL.cut[id]=1;spCommit();return!had}
+function spMerge(i){var id=SPL.ids[i];if(!(i>0&&SPL.cut[id]))return;spPush();delete SPL.cut[id];spCommit()}
+function spN(){var v=Math.round(parseFloat(($("spN")||{}).value));return v>0?v:0}
+function spEvery(){var n=spN();if(!n){spT("Type how many cards per set",1100);return}spPush();SPL.cut={};for(var i=n;i<SPL.ids.length;i+=n)SPL.cut[SPL.ids[i]]=1;spCommit();spT("Whole file cut every "+n,1000)}
+function spSplitHere(){var n=spN();if(!n){spT("Type how many cards per set",1100);return}var b=spBounds(SPL.cur),i;spPush();for(i=b.a+1;i<b.b;i++)delete SPL.cut[SPL.ids[i]];for(i=b.a+n;i<b.b;i+=n)SPL.cut[SPL.ids[i]]=1;spCommit();spT("This set cut every "+n,1000)}
+function spClear(){if(!Object.keys(SPL.cut).length)return;if(!confirm("Remove every cut of this file?"))return;spPush();SPL.cut={};spCommit()}
+function spCur(i){
+  var n=SPL.ids.length;if(!n)return;i=Math.max(0,Math.min(n-1,i));
+  if(SPL.rw[SPL.cur])SPL.rw[SPL.cur].classList.remove("cur");SPL.cur=i;
+  var r=SPL.rw[i];r.classList.add("cur");try{r.scrollIntoView({block:"nearest"})}catch(e){}}
+function spJump(dir){var st=spStarts(),b=spBounds(SPL.cur),k=b.k;
+  if(dir>0)k=Math.min(st.length-1,k+1);else k=(SPL.cur>st[k])?k:Math.max(0,k-1);
+  spCur(st[k])}
+function spKey(e){
+  var t=e.target&&e.target.tagName,k=e.key;
+  if(t==="SELECT"){if(k==="Escape")e.target.blur();return}
+  if(t==="INPUT"){if(k==="Enter"){spEvery();e.preventDefault()}else if(k==="Escape"){e.target.blur();e.preventDefault()}return}
+  if(e.ctrlKey||e.metaKey){if(k==="z"||k==="Z"){spUndo();e.preventDefault()}else if(k==="Enter"){spClose();e.preventDefault()}return}
+  var u=true;
+  if(k==="ArrowDown"||k==="j"||k==="J")spCur(SPL.cur+1);
+  else if(k==="ArrowUp"||k==="k"||k==="K")spCur(SPL.cur-1);
+  else if(k==="PageDown")spCur(SPL.cur+10);else if(k==="PageUp")spCur(SPL.cur-10);
+  else if(k==="Home")spCur(0);else if(k==="End")spCur(1e9);
+  else if(k===" "||k==="Spacebar"||k==="Enter"||k==="ArrowRight"||k==="s"||k==="S"){if(!e.repeat){if(spToggle(SPL.cur))spCur(SPL.cur+1)}}
+  else if(k==="ArrowLeft"||k==="Backspace"||k==="u"||k==="U"||k==="z"||k==="Z")spUndo();
+  else if(k==="m"||k==="M"){var b=spBounds(SPL.cur);spMerge(b.a)}
+  else if(k==="e"||k==="E")spSplitHere();
+  else if(k==="["){spJump(-1)}else if(k==="]"){spJump(1)}
+  else if(k==="a"||k==="A"||k==="n"||k==="N"){var inp=$("spN");if(inp){inp.focus();inp.select()}}
+  else if(k==="f"||k==="F")spFull();
+  else if(k==="Escape"||k==="d"||k==="D")spClose();
+  else u=false;
+  if(u)e.preventDefault()}
+function spFull(on){var el=$("rlSplit");try{if(on===undefined)on=!document.fullscreenElement;if(on){if(el.requestFullscreen)el.requestFullscreen()}else if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+function spLoad(fid){
+  var map={};A().reelCards(fid).forEach(function(c){map[c.id]=c});
+  var ids=fileIds(fid).filter(function(w){return map[w]});
+  if(ids.length<2){spT("This file needs at least 2 cards");return false}
+  var cut={};spGetS(fid).forEach(function(id){cut[id]=1});
+  SPL.fid=fid;SPL.ids=ids;SPL.cut=cut;SPL.cur=0;SPL.undo=[];
+  var h='';
+  ids.forEach(function(id,i){var c=map[id];
+    h+='<div class="sp-sh" data-i="'+i+'"></div><div class="sp-r" data-i="'+i+'"><span class="sp-i">'+(i+1)+'</span>'+((c.qa||!c.image)?'':'<img loading="lazy" alt="" src="'+esc(c.image)+'">')+
+      '<span class="sp-w"><b>'+esc(c.text||"")+'</b>'+((c.qa&&c.answer)?'<i>'+esc(c.answer)+'</i>':'')+'</span>'+(i<ids.length-1?'<button type="button" class="sp-x" data-a="cut" data-i="'+i+'" title="This card ends the set">\u2702</button>':'')+'</div>'});
+  var L=$("spL");L.innerHTML=h;L.scrollTop=0;SPL.sh=[].slice.call(L.querySelectorAll(".sp-sh"));SPL.rw=[].slice.call(L.querySelectorAll(".sp-r"));
+  var start=0;if(SPL.first&&SPL.liveFid===fid){var q=ids.indexOf(SPL.first);if(q>-1)start=q}
+  spPaint();spCur(start);return true}
+// full = open it in the browser full screen (the separate Split mode on the library page)
+function spOpen(fid,fromSheet,mode,full){
+  if(!A()||SPL.on)return;
+  var pf=A().files().filter(function(f){return f.words>=2});
+  if(!pf.length){alert("Add a file with at least 2 cards first.");return}
+  fid=fid||(R.run&&R.fl&&R.fl[R.fi])||cfg.file||(A().activeId&&A().activeId());
+  if(!fid||!pf.some(function(f){return f.id===fid}))fid=pf[0].id;
+  SPL.on=true;SPL.dirty={};SPL.fromSheet=!!fromSheet;SPL.mode=mode||"";
+  SPL.liveFid=(R.run&&R.fl)?R.fl[R.fi]:null;SPL.first=(R.run&&R.sets&&R.sets[R.si])?R.sets[R.si][0]:null;
+  if(!cfg.manual){cfg.manual=true;saveCfg()}
+  var opts=pf.map(function(f){return '<option value="'+esc(f.id)+'"'+(f.id===fid?' selected':'')+'>'+esc(f.name)+' \u00b7 '+f.words+'</option>'}).join("");
+  var h='<div class="sp-h"><div class="sp-t"><span>\u2702 Split into sets <select id="spF">'+opts+'</select></span><small id="spSum"></small></div>'+
+    '<div class="sp-b"><button type="button" data-a="undo">\u21b6 Undo</button><span class="sp-n"><input type="number" id="spN" min="1" inputmode="numeric" value="'+(cfg.setSize||20)+'"><button type="button" data-a="every">Whole file every N</button></span><button type="button" data-a="clear">\ud83d\uddd1 Clear</button><button type="button" data-a="full">\u26f6 Full screen</button><button type="button" class="ok" data-a="done">\u2713 Done</button></div>'+
+    '<div class="sp-k">\u2328 <b>\u2191 \u2193</b> move \u00b7 <b>Space / Enter / \u2192</b> this card ends the set (and moves on) \u00b7 <b>M</b> merge with set above \u00b7 <b>E</b> cut this set every N \u00b7 <b>[ ]</b> jump set \u00b7 <b>U / \u2190</b> undo \u00b7 <b>A</b> type N \u00b7 <b>F</b> full screen \u00b7 <b>D / Esc</b> done.<br>Mouse / touch: tap <b>\u2702</b> on a card, or tap a coloured SET bar to merge. Saved instantly, and the sets travel with the file when you share it.</div></div><div class="sp-l" id="spL"></div><div id="spToast"></div>';
+  var el=$("rlSplit");el.innerHTML=h;el.classList.add("on");
+  el.onclick=function(e){
+    var b=e.target.closest?e.target.closest("button[data-a]"):null;
+    if(b){var a=b.getAttribute("data-a");
+      if(a==="cut"){var i=+b.getAttribute("data-i");spCur(i);spToggle(i)}
+      else if(a==="undo")spUndo();else if(a==="every")spEvery();else if(a==="clear")spClear();else if(a==="full")spFull();else if(a==="done")spClose();
+      return}
+    var sh=e.target.closest?e.target.closest(".sp-sh.on"):null;
+    if(sh){spMerge(+sh.getAttribute("data-i"));return}
+    var r=e.target.closest?e.target.closest(".sp-r"):null;if(r)spCur(+r.getAttribute("data-i"))};
+  el.ondblclick=function(e){if(e.target.closest&&e.target.closest("button,select"))return;var r=e.target.closest?e.target.closest(".sp-r"):null;if(r)spToggle(+r.getAttribute("data-i"))};
+  el.onchange=function(e){if(e.target&&e.target.id==="spF"){spLoad(e.target.value);e.target.blur()}};
+  if(!spLoad(fid)){SPL.on=false;el.classList.remove("on");el.innerHTML="";return}
+  SPL.paused=false;
+  if(!SPL.fromSheet&&R.run&&!R.paused){togglePause();SPL.paused=true}
+  if(full)spFull(true)}
+function spOpenLib(){spOpen(A()&&A().activeId?A().activeId():null,false,"",true)}
+function spClose(){
+  if(!SPL.on)return;SPL.on=false;
+  var el=$("rlSplit");try{if(document.fullscreenElement===el)document.exitFullscreen()}catch(e){}
+  el.classList.remove("on");el.innerHTML="";
+  var any=Object.keys(SPL.dirty).length>0,lf=SPL.liveFid,live=!!(lf&&R.run&&R.fl&&R.fl[R.fi]===lf&&SPL.dirty[lf]);
+  if(any)R.sc={};
+  if(live){
+    if(SPL.fromSheet&&sheetOn())closeSheet(true);
+    var sets=getSets(lf),si=0;
+    if(SPL.first){for(var q=0;q<sets.length;q++){if(sets[q].indexOf(SPL.first)>-1){si=q;break}}}
+    clearTimeout(R.endT);R.jm=null;R.rKnew=R.rMiss=0;
+    if(!pass(R.fi,si,R.mi,null))finish();
+    spT("\u2702 "+sets.length+" set"+(sets.length===1?"":"s")+" saved \u00b7 playing set "+(si+1),1700);
+  }else if(SPL.fromSheet&&sheetOn()){openSheet(SPL.mode||"setup")}
+  else if(any)spT("\u2702 Manual sets saved",1300);
+  if(SPL.paused&&R.paused)togglePause();SPL.paused=false}
+
 var SV={on:false,paused:false};
 function svOpen(){
   if(!R.open||!R.sets||!R.sets[R.si]){toast("Start a set first");return}
