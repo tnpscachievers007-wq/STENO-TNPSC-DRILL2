@@ -9187,7 +9187,7 @@ function openAudio(){
   function paint(){
     var h='<div class="rl-card"><h2>🎧 Audio for each set</h2><p>Add one clip to a set. While that set runs on the timer, the clip is sped up or slowed down so it lasts exactly the set time'+(timed()?' ('+fmtDur(cfg.setTime)+')':' — turn the ⏱ timer ON to use it')+'. Saved in this browser.</p>';
     sets.forEach(function(st,i){var nm=audName(fid,i),has=!!audUrl(fid,i);
-      h+='<div class="rl-arow'+(i===curSi?' cur':'')+'"><b>Set '+(i+1)+' · '+st.length+'</b><span>'+(has?'🎵 '+esc(nm||'audio'):'no audio')+'</span>'+
+      h+='<div class="rl-arow'+(i===curSi?' cur':'')+'"><b>Set '+(i+1)+' · '+st.length+'</b><span>'+(has?'🎵 '+esc(nm||'audio')+((audTrimGet(fid,i)||0)>0?' · ✂ '+Math.floor(audTrimGet(fid,i)/60)+':'+('0'+(audTrimGet(fid,i)%60).toFixed(1)).slice(-4):''):'no audio')+'</span>'+
         '<button type="button" class="rl-chip" data-a="pick" data-i="'+i+'">'+(has?'Change':'Add audio')+'</button>'+(has?'<button type="button" class="rl-chip" data-a="trim" data-i="'+i+'">✂ Trim</button>':'')+(has?'<button type="button" class="rl-chip" data-a="del" data-i="'+i+'">✕</button>':'')+'</div>'});
     h+='<input type="file" id="rlAudIn" accept="audio/*" style="display:none"><button type="button" class="rl-go" data-a="done">Done</button></div>';
     sh.innerHTML=h;sh.classList.add("on");sh.style.background="";
@@ -9200,7 +9200,7 @@ function openAudio(){
         var ok=true;try{localStorage.removeItem(audTK(fid,at));localStorage.setItem(audK(fid,at),String(rd.result));localStorage.setItem(audN(fid,at),f.name)}catch(x){ok=false}
         if(ok&&audUrl(fid,at)){if(at===curSi)changed=true;toast("🎧 Saved for Set "+(at+1)+" · checking for silence at the end…",2200);
           audDetect(String(rd.result)).then(function(v){audTrimSet(fid,at,v);
-            toast(v>0?"✂ Silence at the end trimmed":"🎧 Saved for Set "+(at+1),1800);
+            toast(v>0?"✂ Silence at the end trimmed":"🎧 Saved · no silence found at the end. Tap ✂ Trim to cut by hand",3600);paint();
             if(at===curSi&&R.run&&timed()){changed=true}})}
         else toast("Could not save this audio",2800);
         paint()};
@@ -9210,7 +9210,7 @@ function openAudio(){
     var url=audUrl(fid,i);if(!url)return;
     var saved=audTrimGet(fid,i)||0,dur=0,end=0,peaks=null,buf=null,pv=null;
     function fm(t){t=Math.max(0,t);var m=Math.floor(t/60),r=t-m*60;return m+":"+(r<10?"0":"")+r.toFixed(2)}
-    sh.innerHTML='<div class="rl-card"><h2>✂ Trim Set '+(i+1)+' audio</h2><p>Move the red line to where the sound really ends (drag the slider or tap the wave). Everything after it is cut, and the rest is fitted to the set time.</p>'+
+    sh.innerHTML='<div class="rl-card"><h2>✂ Trim Set '+(i+1)+' audio <small style="font-weight:500;opacity:.5;font-size:11px">build 4</small></h2><p>Move the red line to where the sound really ends (drag the slider or tap the wave). Everything after it is cut, and the rest is fitted to the set time.</p>'+
       '<canvas id="rlTrC" width="640" height="120" style="width:100%;height:90px;border-radius:10px;background:rgba(127,127,127,.16);touch-action:none;display:block"></canvas>'+
       '<input type="range" id="rlTrR" min="0" max="1" step="0.01" value="1" style="width:100%;margin:8px 0 2px">'+
       '<div id="rlTrT" style="text-align:center;font-weight:700;margin:2px 0 8px">Loading…</div>'+

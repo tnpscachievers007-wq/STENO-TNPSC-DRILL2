@@ -1,5 +1,5 @@
 /* Steno + TNPSC Drill — service worker (works on GitHub Pages, any sub-path) */
-const VERSION = 'steno-drill-v3';          // bump this (v2, v3 ...) whenever you upload a new index.html
+const VERSION = 'steno-drill-v4';          // bump this (v2, v3 ...) whenever you upload a new index.html
 const CORE = [
   './',
   './index.html',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try {
-        const fresh = await fetch(req);
+        const fresh = await fetch(req.url, { cache: 'no-cache' });   // skip the browser/GitHub HTTP cache so updates show up at once
         const cache = await caches.open(VERSION);
         cache.put('./index.html', fresh.clone());
         return fresh;
