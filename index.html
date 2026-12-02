@@ -8180,7 +8180,7 @@ function cleanCfg(){
   cfg.target=Math.max(1,Math.round(+cfg.target)||10000);cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;
   cfg.rev=Math.max(1,Math.round(+cfg.rev)||2);cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);cfg.missDef=Math.min(9999,Math.max(1,Math.round(+cfg.missDef)||3));cfg.missDefOn=cfg.missDefOn!==false;if(cfg.orient!=="portrait"&&cfg.orient!=="landscape")cfg.orient="auto";cfg.r3On=cfg.r3On!==false;cfg.miss3=Math.min(9999,Math.max(1,Math.round(+cfg.miss3)||8));cfg.missW=Math.min(9999,Math.max(1,Math.round(+cfg.missW)||cfg.miss));cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);
   cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));cfg.dimg=Math.min(400,Math.max(20,Math.round(+cfg.dimg)||100));cfg.rimg=Math.min(400,Math.max(20,Math.round(+cfg.rimg)||100));
-  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false;cfg.setTime=Math.max(0,Math.round(+cfg.setTime)||0);cfg.setRepeat=cfg.setRepeat!==false}
+  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false;cfg.setTime=Math.max(0,Math.round(+cfg.setTime)||0);cfg.setRepeat=cfg.setRepeat!==false;cfg.setTimeLast=Math.max(0,Math.round(+cfg.setTimeLast)||0);cfg.afterSet=(cfg.afterSet==="repeat"||cfg.afterSet==="next")?cfg.afterSet:"tap"}
 function T(){return R.run?R.target:cfg.target}
 window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,sheet:sheetOn()}};
 // Knew-it counts are the same object Game mode uses
@@ -8275,6 +8275,8 @@ function css2(){return [
 '.rl-dwords{max-width:560px;font-size:20px;font-weight:700;line-height:1.7;margin-top:8px;opacity:.95}.rl-dwords span{opacity:.55}.rl-dwords span.r{opacity:1;color:#3dffa0}.rl-dwords span{cursor:pointer;padding:2px 4px;border-radius:8px}.rl-dwords span.s{background:#8a3dff;color:#fff;opacity:1}',
 '.rl-dstroke{background:#fff;color:#111;border-radius:18px;padding:10px 14px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0008}.rl-dstroke img{width:100%;height:calc(var(--rl-img,100)*.4vh);height:calc(var(--rl-img,100)*.4dvh);object-fit:contain}.rl-dstroke b{font-size:22px}.rl-dnow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}.rl-dnow .rl-dstroke{flex:1 1 320px;max-width:min(96vw,1600px);padding:8px 10px}.rl-dnow .rl-dstroke img{height:calc(var(--rl-img,100)*.5vh);height:calc(var(--rl-img,100)*.5dvh)}.rl-dnow:has(.rl-dstroke+.rl-dstroke) .rl-dstroke img{height:calc(var(--rl-img,100)*.36vh);height:calc(var(--rl-img,100)*.36dvh)}#rlDictRow button{flex:none}',
 '#rlDict{overflow:hidden}.rl-dbody{flex:1 1 0;min-height:0;width:100%;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:flex-start;gap:10px}#rlDRevBox{display:none;flex-direction:column;align-items:flex-start;gap:10px;width:max-content;min-width:100%;box-sizing:border-box;padding-top:10px}#rlDRevBox>*{margin-left:auto;margin-right:auto}.rl-ditem.rl-drev{max-width:none}.rl-ditem.rl-drev img{max-width:none;flex:none;height:calc(var(--rl-rimg,100)*.45vh);height:calc(var(--rl-rimg,100)*.45dvh)}.rl-ditem.rl-drev b{font-size:22px;opacity:.9}.rl-d1{flex-direction:row!important;flex-wrap:nowrap;justify-content:center;width:auto!important;max-width:100%!important;padding:6px 10px!important;gap:8px!important}.rl-d1 button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:38px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;flex:none;white-space:nowrap}.rl-d1 button.hot{background:#3dffa0;color:#06281a;border-color:#3dffa0}.rl-d1 input{width:min(30vw,220px);flex:0 1 220px}.rl-d1 span{font-weight:800;min-width:44px}.rl-dhead{flex:none;width:100%;max-width:1200px;box-sizing:border-box;background:#0b0b14ee;border:1px solid #ffffff22;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}#rlDict .rl-dhead .rl-dbig{font-size:26px;margin:0}#rlDict .rl-dhead .rl-dstate{margin:0;font-size:17px}.rl-dsize{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.rl-dsize input{width:min(46vw,240px)}.rl-dsize button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:38px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}.rl-dsize span{font-weight:800;min-width:48px}.rl-dbtns button.hot{background:#3dffa0;color:#06281a;border-color:#3dffa0}.rl-dstrip{width:100%;max-width:1600px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;align-items:flex-start;margin-top:4px}.rl-ditem{background:#fff;color:#111;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 20px #0006;max-width:100%}.rl-ditem img{height:calc(var(--rl-dimg,100)*.14vh);height:calc(var(--rl-dimg,100)*.14dvh);width:auto;max-width:100%;object-fit:contain;display:block}.rl-ditem b{font-size:13px;opacity:.75}.rl-ditem i{font-size:12px;opacity:.6;padding:8px}',
+'#rlTim.on{background:#1fbf75;border-color:#1fbf75}#rlAudB.on{background:#8a3dff}#rlPillRow{flex-wrap:wrap}',
+'.rl-arow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;margin:6px 0;border-radius:12px;background:#262633;border:1px solid #34344a;font-size:14px}.rl-arow.cur{border-color:#8a3dff}.rl-arow span{flex:1 1 120px;min-width:0;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '#rlSV{display:none;position:fixed;inset:0;z-index:30;background:#0b0b14;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 24px;box-sizing:border-box}#rlSV.on{display:block}',
 '#rlSV .sv-h{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 2px;background:#0b0b14ee;font-weight:900;font-size:18px}',
 '#rlSV .sv-h button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:40px;padding:0 16px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}',
@@ -8379,7 +8381,7 @@ function boot(){
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
-  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span></div>'+
+  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAudB" title="Audio clip for each set">🎧 Audio</button></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
@@ -8393,7 +8395,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAudB").onclick=openAudio;
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -8424,9 +8426,21 @@ function boot(){
   $("rlMute").onclick=function(){cfg.sfx=!cfg.sfx;saveCfg();this.textContent=cfg.sfx?"🔊":"🔇"};
   $("rlFs").onclick=function(){try{var d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else d.requestFullscreen()}catch(e){}};
   var feed=$("rlFeed");feed.addEventListener("scroll",onScroll,{passive:true});
+  // After the set timer ends: a tap / click anywhere on the screen shows the next card (and loops back to the first).
+  (function(){var root=$("rlRoot"),mt=null,SKIP="button,input,select,textarea,label,a,#rlEd,#rlSV,#rlDict";
+    root.addEventListener("pointerdown",function(e){
+      if(R.audBlocked){R.audBlocked=false;audSync()}   // the browser asked for a tap before it plays audio
+      if(!manualOn())return;
+      if(e.target.closest&&e.target.closest(SKIP))return;
+      if(e.pointerType==="mouse"){if(e.button===0||e.button===2){e.preventDefault();e.stopPropagation();manualNext()}return}
+      mt={x:e.clientX,y:e.clientY,t:Date.now()}},true);
+    root.addEventListener("pointerup",function(e){var m=mt;mt=null;if(!m||e.pointerType==="mouse"||!manualOn())return;
+      if(Math.abs(e.clientX-m.x)+Math.abs(e.clientY-m.y)>14||Date.now()-m.t>500)return;
+      manualNext()},true);
+    root.addEventListener("pointercancel",function(){mt=null},true)})();
   var lastTap=0,tapT=null,downT=null,holding=false,sx=0,sy=0,ptype="touch";
   feed.addEventListener("pointerdown",function(e){
-    ptype=e.pointerType||"touch";
+    if(manualOn())return;ptype=e.pointerType||"touch";
     if(ptype==="mouse"){
       // Mouse: left click = missed it, right click = knew it, scroll button = pause (handled on window below).
       if(e.button===0){e.preventDefault();
@@ -8438,7 +8452,7 @@ function boot(){
       else if(e.button===2){e.preventDefault();judge("knew",null,true)}
       return}
     sx=e.clientX;sy=e.clientY;holding=false;clearTimeout(downT);downT=setTimeout(function(){if(Date.now()-(R.scrollAt||0)<500)return;holding=true;R.holdP=true;stopT()},450)});
-  feed.addEventListener("pointerup",function(e){clearTimeout(downT);
+  feed.addEventListener("pointerup",function(e){clearTimeout(downT);if(manualOn()){holding=false;return}
     if(e.pointerType==="mouse")return;
     var moved=Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>14;
     if(holding){holding=false;R.holdP=false;arm();return}
@@ -8460,7 +8474,7 @@ function boot(){
     if(sheetOn()||SPL.on||ED.on||SV.on||D.on||(A().cropOpen&&A().cropOpen()))return;
     if(document.body.classList.contains("rl-watch"))return;
     var t=e.target&&e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||""))return;
-    e.preventDefault();e.stopPropagation();judge("knew",null,true)},true);
+    e.preventDefault();e.stopPropagation();if(manualOn())manualNext();else judge("knew",null,true)},true);
   window.addEventListener("auxclick",function(e){if(R.open&&!sheetOn()&&e.button===1)e.preventDefault()},true);
   // Right click = knew it, so keep the browser menu away while Reels is open (the sheet and its inputs keep the menu).
   window.addEventListener("contextmenu",function(e){if(R.open&&!sheetOn())e.preventDefault()},true);
@@ -8478,6 +8492,11 @@ function onKey(e){
   if(SV.on){if(e.key==="Escape"||e.key==="v"||e.key==="V"){svClose();e.preventDefault()}e.stopImmediatePropagation();return}
   if((e.key==="v"||e.key==="V")&&!D.rev&&!e.ctrlKey&&!e.metaKey&&!e.altKey){svOpen();e.stopImmediatePropagation();e.preventDefault();return}
   if(D.on){var kk=e.key,hd=true;if(D.rev){if(kk==="Escape")revOff();else if(kk==="ArrowLeft"||kk==="ArrowUp"||kk==="PageUp"||kk==="Backspace")revPrev();else if(kk.length===1||kk==="Enter"||kk.indexOf("Arrow")===0||kk==="PageDown")revNext();else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}if(kk==="Escape")dictStop(true);else if(kk==="p"||kk==="P"||kk===" "||kk==="Enter")dictPause();else if(kk==="r"||kk==="R"){if(D.done)dictRestart()}else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}
+  if(R.run&&R.man&&timed()){var mk2=e.key,mh=true;
+    if(mk2===" "||mk2==="Spacebar"||e.code==="Space"||mk2==="Enter"||mk2==="ArrowRight"||mk2==="ArrowDown"||mk2==="PageDown"||mk2==="y"||mk2==="Y"){if(!e.repeat)manualNext(1)}
+    else if(mk2==="ArrowLeft"||mk2==="ArrowUp"||mk2==="PageUp"){manualNext(-1)}
+    else mh=false;
+    if(mh){e.stopImmediatePropagation();e.preventDefault();return}}
   var k=e.key,u=true;
   if(k==="Escape")quit();
   else if(k==="ArrowDown"||k==="PageDown")go(1);else if(k==="ArrowUp"||k==="PageUp")go(-1);
@@ -8542,7 +8561,7 @@ function openSheet(mode){
   h+='<p>'+(n?n+' cards → '+lens.length+' set'+(lens.length===1?'':'s')+': '+lens.slice(0,8).join(' + ')+(lens.length>8?' + …':''):'No cards.')+' A set moves on only when every card is Knew; missed cards come back in a short round.</p>';
   var stS=cfg.setTime|0;
   h+='<div class="rl-row"><label>⏱ Set timer · the whole set plays in this time (cards spread evenly, card + word shown together, no rounds)</label><div class="rl-chips">'+chip("setTime","0","OFF",!stS)+[60,120,180,300,600].map(function(q){return chip("setTime",q,(q/60)+" min",stS===q)}).join("")+'</div><div class="rl-stp" style="margin-top:8px"><input type="number" inputmode="decimal" min="0" step="0.5" id="rlSetTimeIn" placeholder="Custom minutes" value="'+(stS?+(stS/60).toFixed(2):"")+'"></div></div>';
-  if(stS)h+='<div class="rl-row"><label>🔁 Repeat the set until I press Next round</label><div class="rl-chips">'+chip("setRepeat","1","ON",cfg.setRepeat)+chip("setRepeat","0","OFF · go to next set",!cfg.setRepeat)+'</div></div>';
+  if(stS)h+='<div class="rl-row"><label>When the timer ends</label><div class="rl-chips">'+chip("afterSet","tap","👆 Tap through the cards",cfg.afterSet==="tap")+chip("afterSet","repeat","🔁 Run the timer again",cfg.afterSet==="repeat")+chip("afterSet","next","⏭ Next set",cfg.afterSet==="next")+'</div></div>';
   h+=num("rev","Auto-reveal (s)",1);
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
@@ -8571,14 +8590,14 @@ function openSheet(mode){
     else if(g==="setRandom")cfg.setRandom=v==="1";
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
-    else if(g==="setRepeat")cfg.setRepeat=v==="1";
-    else if(g==="setTime"){cfg.setTime=+v;R.modes=modeOrder()}
+    else if(g==="afterSet")cfg.afterSet=v;
+    else if(g==="setTime"){cfg.setTime=+v;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder()}
     else if(g==="r3On")cfg.r3On=v==="1";
     else if(g==="missDefOn")cfg.missDefOn=v==="1";
     else cfg[g]=v;
     saveCfg();again()};
   [].forEach.call(sh.querySelectorAll("[data-n]"),function(i){i.onchange=function(){var v=Math.round(parseFloat(i.value));cfg[i.dataset.n]=v>0?v:(i.dataset.n==="setSize"?0:1);saveCfg();if(i.dataset.n==="target"&&R.run){R.target=cfg.target;saveRun();hud()}if(i.dataset.n==="setSize")again();if(i.dataset.n==="missA"||i.dataset.n==="missB"||i.dataset.n==="miss"||i.dataset.n==="missW"||i.dataset.n==="miss3")hud()}});
-  var sti=$("rlSetTimeIn");if(sti)sti.onchange=function(){var m=parseFloat(sti.value);cfg.setTime=m>0?Math.round(m*60):0;R.modes=modeOrder();saveCfg();again()};
+  var sti=$("rlSetTimeIn");if(sti)sti.onchange=function(){var m=parseFloat(sti.value);cfg.setTime=m>0?Math.round(m*60):0;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder();saveCfg();again()};
   var so=$("rlSplitOpen");if(so)so.onclick=function(){spOpen(cfg.file,true,mode)};
   $("rlImg").oninput=function(){cfg.img=+this.value;$("rlImgV").textContent=this.value;saveCfg();vars()};
   $("rlTxt").oninput=function(){cfg.txt=+this.value;$("rlTxtV").textContent=this.value;saveCfg();vars()};
@@ -8630,7 +8649,7 @@ function pass(fi,si,mi,only,st){
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
       else{if(R.rKnew+R.rMiss>0)R.hist.push({k:R.rKnew,m:R.rMiss});R.rKnew=R.rMiss=0}
       var prevFile=R.fileName,quiet=R.quiet;R.quiet=false;
-      R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.all=all;R.retryIds=only?only.map(function(x){return x.id}):[];
+      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.all=all;R.retryIds=only?only.map(function(x){return x.id}):[];
       R.missIds=st?st.miss.filter(function(id){return all.some(function(x){return x.id===id})}):[];
       R.judIds=all.filter(function(x){return skip.indexOf(x.id)>=0}).map(function(x){return x.id});
       R.pre=all.length-rest.length;
@@ -8638,7 +8657,7 @@ function pass(fi,si,mi,only,st){
       var feed=$("rlFeed");feed.innerHTML="";R.items=[];R.idx=0;R.rev={};R.jud={};R.undo=[];
       if(!rest.length){saveRun();hud();advance();return true}   // everything in this round was already judged
       its=rest.slice();if(!cfg.order&&(only||R.modes[mi]!=="s2w"))shuf(its);   // first round (Stroke > Word) is always in order; random only applies to later rounds
-      R.items=its;
+      R.items=its;R.man=false;R.tcIdx=-1;R.tcLeft=0;R.tcAt=0;audPrep();
       for(var i=0;i<=its.length;i++){var s=document.createElement("section");s.className="rl-s";feed.appendChild(s)}
       feed.scrollTop=0;fillWindow();saveRun();hud();
       var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+(cfg.setTime/its.length).toFixed(1)+" s per card":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
@@ -8651,7 +8670,8 @@ function pass(fi,si,mi,only,st){
   return false}
 // Round finished: missed cards come back first; otherwise next mode -> next set -> next file (same order as Game mode).
 function advance(){
-  if(timed()&&cfg.setRepeat){if(pass(R.fi,R.si,R.mi,null))return}   // Set timer + Repeat ON: the same set plays again until Next round is pressed
+  if(timed()&&cfg.afterSet==="tap"&&R.items.length){endTimed();return}
+  if(timed()&&cfg.afterSet==="repeat"){if(pass(R.fi,R.si,R.mi,null))return}   // Set timer + Repeat ON: the same set plays again until Next round is pressed
   var again=R.all.filter(function(x){return R.missIds.indexOf(x.id)>=0});
   if(!timed()&&again.length&&pass(R.fi,R.si,R.mi,again))return;
   var fi=R.fi,si=R.si,mi=R.mi;
@@ -8661,7 +8681,7 @@ function advance(){
 function nextStep(){var fi=R.fi,si=R.si,mi=R.mi;if(mi+1<R.modes.length)mi++;else if(si+1<R.sets.length){si++;mi=0}else{fi=(fi+1)%R.fl.length;si=0;mi=0}return{fi:fi,si:si,mi:mi}}
 function endHTML(){
   var again=(R.missIds||[]).length,line;
-  if(timed()&&cfg.setRepeat){again=0;line="🔁 Repeating this set · press ⏭ Next round to move on"}
+  if(timed()&&cfg.afterSet==="repeat"){again=0;line="🔁 Repeating this set · press ⏭ Next round to move on"}
   else if(again)line="🔁 "+again+" missed card"+(again===1?"":"s")+" come next";
   else{var n=nextStep(),f=(A().files().filter(function(x){return x.id===R.fl[n.fi]})[0]||{}).name||"";
     line="Next: "+(n.fi!==R.fi?"📄 "+esc(f)+" · ":"")+(n.si!==R.si||n.fi!==R.fi?"Set "+(n.si+1)+" · ":"")+((n.mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke":R.modes[n.mi]==="s2w"?"Stroke → Word":"Word → Stroke")}
@@ -8684,6 +8704,7 @@ function onScroll(){
     var feed=$("rlFeed"),h=feed.clientHeight||1,i=Math.max(0,Math.min(feed.children.length-1,Math.round(feed.scrollTop/h))),old=R.idx,wasHold=R.holdP;
     R.holdP=false;   // the card is moving, so the finger is not holding it: a stuck long-press must not stop the timers
     if(i!==old){R.idx=i;
+      if(i>=R.items.length&&R.run&&R.man&&timed()){showCard(0);return}
       if(i===R.items.length&&R.run){clearTimeout(R.endT);R.endT=setTimeout(function(){if(R.run&&R.idx===R.items.length)advance()},650)}
       if(i>old&&R.run&&!timed())for(var k=old;k<i;k++)judge("missed",k);   // swiped on without Knew it = missed
       // a card that is already done (for example after scrolling up) is played again from the start, answer hidden
@@ -8698,7 +8719,7 @@ function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:
 function sayOne(t){var a=A();if(!t||!a||!a.speak)return false;a.speak(t);return true}
 // A card became the current one (scrolling forward or back): read its text if text is showing.
 function onActive(){stopT();silence();if(!R.run||D.on)return;
-  if(cfg.tts&&!R.paused&&!sheetOn()){var it=R.items[R.idx];if(it)sayOne(sayText(it,!!R.rev[R.idx]))}
+  if(cfg.tts&&!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it)sayOne(sayText(it,!!R.rev[R.idx]))}
   arm()}
 function speakCur(auto){
   var it=R.items[R.idx];if(!it)return;
@@ -9039,21 +9060,127 @@ function edSave(){
   var feed=$("rlFeed");for(var k=0;k<feed.children.length;k++){var q=R.items[k];if(q&&q.c.id===c.id&&feed.children[k].dataset.b)feed.children[k].innerHTML=slideHTML(k)}
   edClose();toast("💾 Saved",1000)}
 // ---------- timers ----------
-function stopT(){clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=R.tm=null;var f=$("rlFill");if(f){f.style.transition="none";f.style.width="0"}}
+function stopT(){
+  if(R.tcAt){R.tcLeft=Math.max(0,R.tcDur-(Date.now()-R.tcAt));R.tcAt=0}   // remember how much of this card's time is left, so pause / hold / settings do not restart the card
+  clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=R.tm=null;var f=$("rlFill");if(f){f.style.transition="none";f.style.width="0"}
+  audSyncSoon()}
 function arm(){
   stopT();
   if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||sheetOn()||!R.items[R.idx])return;
-  if(timed()){var per=Math.max(300,cfg.setTime*1000/Math.max(1,R.items.length)),tf=$("rlFill");
+  if(R.man&&timed()){if(!R.rev[R.idx])reveal();return}   // tap-through mode: no timers, every card shows its text
+  if(timed()){
+    // the set audio is loaded first, so the cards and the audio start together
+    if(R.audGate&&R.audEl&&!R.audOk&&!R.audFail&&(R.audWaitN=(R.audWaitN||0)+1)<70){R.upT=setTimeout(arm,50);return}
+    R.audGate=false;
+    var per=Math.max(300,cfg.setTime*1000/Math.max(1,R.items.length)),tf=$("rlFill");
+    var left=(R.tcIdx===R.idx&&R.tcLeft>0&&R.tcLeft<per)?R.tcLeft:per;
+    R.tcIdx=R.idx;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;
     if(!R.rev[R.idx])reveal();
-    tf.style.transition="none";tf.style.width="0";void tf.offsetWidth;tf.style.transition="width "+(per/1000)+"s linear";tf.style.width="100%";
-    fire("tm",function(){fastGo(1)},per);return}
+    tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
+    fire("tm",function(){if(cfg.afterSet==="tap"&&R.idx>=R.items.length-1)endTimed();else fastGo(1)},left);
+    return}
   if(R.jud[R.idx]&&!cfg.autoScroll)return;
   var f=$("rlFill");f.style.transition="none";f.style.width="0";void f.offsetWidth;f.style.transition="width "+missT()+"s linear";f.style.width="100%";
   if(!R.rev[R.idx])fire("tr",reveal,cfg.rev*1000);
   fire("tm",function(){if(R.jud[R.idx])fastGo(1);else judge("missed")},missT()*1000)}
+
+// ---------- Set timer: tap-through mode after the timer ends ----------
+function manualOn(){return !!(R.open&&R.run&&R.man&&timed()&&!D.on&&!ED.on&&!SV.on&&!SPL.on&&!sheetOn()&&!(A().cropOpen&&A().cropOpen()))}
+function showCard(j){
+  var feed=$("rlFeed");if(!feed||!R.items.length)return;
+  j=Math.max(0,Math.min(R.items.length-1,j));R.idx=j;
+  for(var i=0;i<R.items.length;i++)R.rev[i]=1;   // every card shows its text
+  feed.style.scrollSnapType="none";feed.scrollTop=j*feed.clientHeight;feed.style.scrollSnapType="";
+  for(var k=0;k<R.items.length;k++){var sl=feed.children[k];if(sl)sl.classList.add("rev")}
+  fillWindow();hud();onActive()}
+function manualNext(d){
+  if(!manualOn())return;var n=R.items.length;if(!n)return;
+  showCard((R.idx+(d||1)+n)%n)}   // after the last card it goes back to the first
+function endTimed(){
+  if(!R.run||!timed()||!R.items.length)return;
+  clearTimeout(R.endT);clearTimeout(R.nxT);stopT();audStop();
+  R.man=true;R.tcIdx=-1;R.tcLeft=0;
+  toast("✅ Time over · tap anywhere for the next card",2800);
+  showCard(0)}
+function toggleTimer(){
+  if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
+  saveCfg();R.modes=modeOrder();
+  if(R.open&&R.run&&!sheetOn()){clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;if(!pass(R.fi,R.si,0,null))finish()}else hud();
+  toast(timed()?"⏱ Timer ON · "+fmtDur(cfg.setTime)+" for the set":"⏱ Timer OFF",1500)}
+
+// ---------- Set audio: one clip per set, played at the speed that makes it last exactly the set time ----------
+function audK(fid,si){return "rlSetAud|"+fid+"|"+si}   // not named steno*, so phone-laptop sync never uploads these big clips
+function audN(fid,si){return "rlSetAudN|"+fid+"|"+si}
+function audUrl(fid,si){try{return localStorage.getItem(audK(fid,si))}catch(e){return null}}
+function audName(fid,si){try{return localStorage.getItem(audN(fid,si))}catch(e){return null}}
+function audStop(){
+  var a=R.audEl;R.audEl=null;R.audOk=false;R.audFail=false;R.audDone=false;R.audGate=false;R.audBlocked=false;clearTimeout(R.audS);
+  if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
+function audPrep(){
+  audStop();R.audHas=false;R.audWaitN=0;
+  var fid=R.fl&&R.fl[R.fi];if(!fid)return;
+  var url=audUrl(fid,R.si);if(!url)return;
+  R.audHas=true;
+  if(!timed())return;
+  var a=new Audio();R.audEl=a;R.audGate=true;
+  try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
+  a.preload="auto";
+  a.onloadedmetadata=function(){
+    if(R.audEl!==a)return;var d=a.duration;
+    if(!(d>0)||!isFinite(d)){R.audFail=true;toast("Could not read the length of this audio",2800);return}
+    var r=d/cfg.setTime,c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
+    if(Math.abs(c-r)>.001)toast("This clip needs "+r.toFixed(2)+"x speed, limited to "+c+"x",3800);
+    audSyncSoon()};
+  a.onended=function(){if(R.audEl===a)R.audDone=true};
+  a.onerror=function(){if(R.audEl===a){R.audFail=true;toast("Could not play this audio",2800)}};
+  a.src=url;try{a.load()}catch(e){}}
+function audSyncSoon(){clearTimeout(R.audS);R.audS=setTimeout(audSync,30)}
+// The clip plays only while the card timer runs, so pause / hold / settings / hidden tab stop it and it carries on from the same second.
+function audSync(){
+  var a=R.audEl;if(!a||!R.audOk)return;
+  var want=!!(R.run&&R.tm&&timed()&&!R.man&&!R.audDone&&!document.hidden);
+  if(want&&a.paused)audPlay();else if(!want&&!a.paused){try{a.pause()}catch(e){}}}
+function audPlay(){
+  var a=R.audEl;if(!a||!R.audOk)return;var p;
+  try{p=a.play()}catch(e){}
+  if(p&&p.catch)p.catch(function(){if(R.audEl===a){R.audBlocked=true;toast("Tap the screen to start the audio",2600)}})}
+function openAudio(){
+  if(!R.open)return;
+  var fid=R.run?R.fl[R.fi]:cfg.file;if(!fid){toast("Pick a file first");return}
+  var sets=getSets(fid),sh=$("rlSheet"),curSi=R.run?R.si:-1,changed=false,pend=-1;
+  if(!sets.length){toast("No sets in this file");return}
+  stopT();
+  function done(){sh.onclick=null;closeSheet(true);if(changed&&R.run&&timed())restartSet();else arm()}
+  function paint(){
+    var h='<div class="rl-card"><h2>🎧 Audio for each set</h2><p>Add one clip to a set. While that set runs on the timer, the clip is sped up or slowed down so it lasts exactly the set time'+(timed()?' ('+fmtDur(cfg.setTime)+')':' — turn the ⏱ timer ON to use it')+'. Saved in this browser.</p>';
+    sets.forEach(function(st,i){var nm=audName(fid,i),has=!!audUrl(fid,i);
+      h+='<div class="rl-arow'+(i===curSi?' cur':'')+'"><b>Set '+(i+1)+' · '+st.length+'</b><span>'+(has?'🎵 '+esc(nm||'audio'):'no audio')+'</span>'+
+        '<button type="button" class="rl-chip" data-a="pick" data-i="'+i+'">'+(has?'Change':'Add audio')+'</button>'+(has?'<button type="button" class="rl-chip" data-a="del" data-i="'+i+'">✕</button>':'')+'</div>'});
+    h+='<input type="file" id="rlAudIn" accept="audio/*" style="display:none"><button type="button" class="rl-go" data-a="done">Done</button></div>';
+    sh.innerHTML=h;sh.classList.add("on");sh.style.background="";
+    var inp=$("rlAudIn");
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0];if(!f||pend<0)return;
+      if(f.size>40*1024*1024){toast("This audio is too big (limit 40 MB)",2800);return}
+      var rd=new FileReader(),at=pend;
+      rd.onload=function(){
+        var ok=true;try{localStorage.setItem(audK(fid,at),String(rd.result));localStorage.setItem(audN(fid,at),f.name)}catch(x){ok=false}
+        if(ok&&audUrl(fid,at)){if(at===curSi)changed=true;toast("🎧 Saved for Set "+(at+1),1600)}else toast("Could not save this audio",2800);
+        paint()};
+      rd.onerror=function(){toast("Could not read this file",2800)};
+      rd.readAsDataURL(f)}}
+  sh.onclick=function(e){
+    var b=e.target.closest?e.target.closest("button[data-a]"):null;
+    if(b){var a=b.getAttribute("data-a"),i=+b.getAttribute("data-i");
+      if(a==="pick"){pend=i;var inp=$("rlAudIn");inp.value="";inp.click()}
+      else if(a==="del"){try{localStorage.removeItem(audK(fid,i));localStorage.removeItem(audN(fid,i))}catch(x){}if(i===curSi)changed=true;paint()}
+      else if(a==="done")done();
+      return}
+    if(e.target===sh)done()};
+  paint()}
 // Read aloud on: when the time ends while a voice is still speaking, let the sentence finish first, then reveal / go to the next card.
 function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(cfg.tts&&a&&a.reading&&a.reading()){fire(slot,fn,250);return}fn()},ms)}
-function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");sfx("rev");if(cfg.tts){var ri=R.items[R.idx];if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text)}}
+function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var qq=timed()&&R.audEl&&!R.man;if(!qq)sfx("rev");if(cfg.tts&&!qq){var ri=R.items[R.idx];if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text)}}
 // quick scroll (about 0.1 s) used after Knew it; the browser's own smooth scroll is slow
 function fastGo(d){var feed=$("rlFeed"),j=R.idx+d;if(!feed||j<0||j>=feed.children.length)return;
   var from=feed.scrollTop,to=j*feed.clientHeight,t0=Date.now(),dur=110;
@@ -9110,6 +9237,8 @@ function hud(){
   $("rlScore").textContent="⭐ "+R.score;$("rlCombo").textContent=R.combo>=2?"🔥 x"+R.combo:"";
   $("rlKnewPill").textContent="✓ Knew "+R.rKnew+" / "+rt;$("rlCardPill").textContent="Card "+cur+" / "+rt;
   $("rlSetPill").textContent="🎯 SET "+(R.si+1)+" / "+Math.max(1,(R.sets||[]).length);
+  var tbn=$("rlTim");if(tbn){tbn.textContent=timed()?"⏱ Timer ON · "+fmtDur(cfg.setTime):"⏱ Timer OFF";tbn.classList.toggle("on",timed())}
+  var abn=$("rlAudB");if(abn)abn.classList.toggle("on",!!R.audHas);
   var sp=$("rlStat");if(sp){sp.classList.toggle("on",!!R.run);sp.innerHTML=(R.retry?"Retry \u00b7 ":"")+"Knew <b>"+R.rKnew+"</b> / "+rt+" \u00b7 Card <b>"+cur+"</b> / "+rt+" \u00b7 Set <b>"+(R.si+1)+"</b> / "+Math.max(1,(R.sets||[]).length)}
   $("rlFile").innerHTML="<small>📄 FILE · tap to change</small><b>"+esc(R.fileName||"-")+"</b>";
   if(timed())$("rlMode").innerHTML="<small>⏱ SET TIMER · card "+cur+" / "+rt+"</small><b>"+fmtDur(cfg.setTime)+" for the set · "+(cfg.setTime/Math.max(1,R.items.length)).toFixed(1)+" s per card</b>";else $("rlMode").innerHTML="<small>🎯 MODE · "+(R.retry?"missed again":"round")+" "+(Object.keys(R.jud).length+R.pre)+" / "+rt+"</small><b>"+((R.mi===2&&R.modes&&R.modes.length>2)?"Round 3 \u00b7 Word/Answer \u2192 Stroke/Question \u00b7 "+cfg.miss3+" s":R.modes&&R.modes[R.mi]==="w2s"?"Word/Answer → Stroke/Question":"Stroke/Question → Word/Answer")+"</b>";
@@ -9117,7 +9246,7 @@ function hud(){
   var hs=R.hist||[],off=Math.max(0,hs.length-6),h="🏆 Rounds · Knew %: ";
   function pc(k,m){return (k+m)?Math.round(100*k/(k+m))+"%":"-"}
   for(var q=off;q<hs.length;q++)h+="<i>R"+(q+1)+" "+pc(hs[q].k,hs[q].m)+"</i>";
-  if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · no rounds";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
+  if(timed())$("rlRounds").innerHTML=R.man?"👆 Tap anywhere for the next card · ↻ Restart runs the timer again":"⏱ Set timer ON · "+fmtDur(cfg.setTime)+" · then tap through the cards";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
   var ub=$("rlUndo");if(ub)ub.classList.toggle("on",!!(R.run&&R.undo&&R.undo.length&&!D.on&&!ED.on));
   track();fitPad()}
 function track(){
@@ -9141,11 +9270,11 @@ function tick(){
   var now=Date.now(),dt=now-lastTick;lastTick=now;if(dt>2000)dt=0;
   if(!R.open)return;
   if(R.run&&!R.paused&&!document.hidden&&!sheetOn()&&!ED.on){R.ms+=dt;schedAdd(dt)}else schedAdd(0);
-  batt();track()}
+  audSync();batt();track()}
 
 // ---------- end ----------
 function finish(){
-  if(!R.run)return;R.run=false;stopT();dictStop();try{localStorage.removeItem("stenoGameRun");localStorage.removeItem("stenoGameWasLive")}catch(e){}
+  if(!R.run)return;R.run=false;audStop();stopT();dictStop();try{localStorage.removeItem("stenoGameRun");localStorage.removeItem("stenoGameWasLive")}catch(e){}
   var acc=R.done?Math.round(R.knew/R.done*100):0,Q=window.STENO_QUOTES||[],q=Q.length?Q[Math.floor(Math.random()*Q.length)]:null;
   var sh=$("rlSheet");
   sh.innerHTML='<div class="rl-card"><div class="rl-end"><div style="font-size:64px">🏆</div><h2>ALL DONE!</h2><div class="rl-stats"><div><b>'+R.done+' / '+R.target+'</b>Cards</div><div><b>'+R.score+'</b>Score</div><div><b>'+R.knew+'</b>Knew</div><div><b>'+R.missed+'</b>Missed</div><div><b>'+acc+'%</b>Accuracy</div><div><b>🔥 '+R.maxCombo+'</b>Best combo</div></div>'+(q?'<div class="rl-quote">“'+esc(q[0])+'”<br>— '+esc(q[1])+'</div>':'')+'<button class="rl-go" id="rlAgain">↻ PLAY AGAIN</button><button class="rl-go sec" id="rlEx">✕ Exit</button></div></div>';
@@ -9154,7 +9283,7 @@ function finish(){
   tone(523,.15,"triangle",.09);tone(659,.15,"triangle",.09,.15);tone(784,.15,"triangle",.09,.3);tone(1047,.4,"triangle",.09,.45)}
 function quit(){if(R.run)saveRun();R.run=false;closeReels()}
 function closeReels(){
-  svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
+  audStop();R.man=false;svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
   $("rlRoot").classList.remove("on");document.body.classList.remove("reels-open","rl-clean","rl-ui-off");
   var sh=$("rlSheet");sh.classList.remove("on");sh.innerHTML="";sh.style.background="";
   try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
