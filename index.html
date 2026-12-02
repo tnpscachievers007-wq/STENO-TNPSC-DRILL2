@@ -3148,8 +3148,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     if(ks) ks.value = k;
   }
   // Manual Reels sets live on the file as the cards that START a new set. Shared files carry them as card positions (ids change on import).
-  function splitsToIdx(words, ids){ var s = {}; (ids || []).forEach(function(x){ s[x] = 1; }); var o = []; (words || []).forEach(function(w, i){ if(i > 0 && s[w.id]) o.push(i); }); return o; }
-  function splitsToIds(words, idx){ var o = []; (idx || []).forEach(function(i){ var w = (words || [])[i]; if(w && i > 0) o.push(w.id); }); return o; }
+  function splitsToIdx(words, ids){ var s = {}; (ids || []).forEach(function(x){ s[x] = 1; }); var o = []; (words || []).forEach(function(w, i){ if(i > 0 && s[w.id]) o.push(i); if(s["!" + w.id]) o.push(-(i + 1)); }); return o; }
+  function splitsToIds(words, idx){ var o = []; (idx || []).forEach(function(i){ var w = (words || [])[i < 0 ? -i - 1 : i]; if(!w) return; if(i < 0) o.push("!" + w.id); else if(i > 0) o.push(w.id); }); return o; }
   function addFile(name, words, kind){
     var f = { id: "f" + uid(), name: uniqueFileName(name || ("File " + (state.files.length + 1))), words: words || [],
               kind: kind || ((words && words.length) ? inferKind(words) : (state.files.length ? activeKind() : "steno")) };
@@ -4807,7 +4807,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if(newWords.length > 0){
         var useEmbName = embedded.name && (!baseName || /^steno-drill/i.test(baseName));
         var nf = finishImport(useEmbName ? embedded.name : (baseName || embedded.name || "Imported file"), newWords, embedded.kind || inferKind(newWords));
-        try{ if(!appendMode && Array.isArray(embedded.splits)){ var sp1 = []; embedded.splits.forEach(function(oi){ var ni = idxMap[oi]; if(ni > 0 && newWords[ni]) sp1.push(newWords[ni].id); }); if(sp1.length){ nf.splits = sp1; save(); } } }catch(e){}
+        try{ if(!appendMode && Array.isArray(embedded.splits)){ var sp1 = []; embedded.splits.forEach(function(oi){ var ng = oi < 0, ni = idxMap[ng ? -oi - 1 : oi]; if(ng){ if(newWords[ni]) sp1.push("!" + newWords[ni].id); } else if(ni > 0 && newWords[ni]) sp1.push(newWords[ni].id); }); if(sp1.length){ nf.splits = sp1; save(); } } }catch(e){}
         return "\"" + nf.name + "\": " + newWords.length + " word(s)" +
           (addedImages ? ", " + addedImages + " with images" : "") +
           (addedAudio ? ", " + addedAudio + " with audio" : "") + ".";
@@ -8361,7 +8361,7 @@ function spCss(){return [
 "#rlSplit .sp-r.p0{box-shadow:inset 5px 0 #fa7e1e}",
 "#rlSplit .sp-r.p1{box-shadow:inset 5px 0 #6c6cf0}",
 "#rlSplit .sp-r.cur{border-color:#feda75;background:#272740}",
-"#rlSplit .sp-r.end{margin-bottom:4px}",
+"#rlSplit .sp-r.skip{opacity:.45;background:#2a1c24}","#rlSplit .sp-r.skip .sp-w b::after{content:'  (left out)';font-size:12px;opacity:.9}","#rlSplit .sp-r.end{margin-bottom:4px}",
 "#rlSplit .sp-i{min-width:34px;font-size:12px;opacity:.6;text-align:right;font-variant-numeric:tabular-nums}",
 "#rlSplit .sp-r img{height:46px;max-width:38%;object-fit:contain;background:#fff;border-radius:8px;padding:2px}",
 "#rlSplit .sp-w{flex:1;min-width:0;display:flex;flex-direction:column}",
@@ -8820,33 +8820,42 @@ function fileIds(fid){var seen={},ids=[];["w2s","s2w"].forEach(function(d){A().i
 // ids = cards of the file in file order. A saved split is the list of cards that START a new set.
 function manualSets(fid,ids){
   if(!cfg.manual)return null;var m=spGetS(fid);if(!m||!m.length)return null;
-  var pos={},cuts=[];ids.forEach(function(w,i){if(!(w in pos))pos[w]=i});
-  m.forEach(function(id){var p=pos[id];if(p>0&&cuts.indexOf(p)<0)cuts.push(p)});
-  if(!cuts.length)return null;cuts.sort(function(a,b){return a-b});
-  var out=[],s=0;cuts.forEach(function(c){out.push(ids.slice(s,c));s=c});out.push(ids.slice(s));return out}
+  var pos={},cuts=[],skip={},hasSkip=false;ids.forEach(function(w,i){if(!(w in pos))pos[w]=i});
+  m.forEach(function(id){if(id.charAt(0)==="!"){skip[id.slice(1)]=1;hasSkip=true;return}var p=pos[id];if(p>0&&cuts.indexOf(p)<0)cuts.push(p)});
+  if(!cuts.length&&!hasSkip)return null;cuts.sort(function(a,b){return a-b});
+  var parts=[],s0=0;cuts.forEach(function(c){parts.push(ids.slice(s0,c));s0=c});parts.push(ids.slice(s0));
+  var out=[];parts.forEach(function(p){var q=p.filter(function(w){return!skip[w]});if(q.length)out.push(q)});
+  return out.length?out:null}
 function manualLens(fid){try{var s=manualSets(fid,fileIds(fid));return s?s.map(function(x){return x.length}):null}catch(e){return null}}
-var SPL={on:false,fid:null,ids:[],cut:{},cur:0,undo:[],dirty:{},paused:false,liveFid:null,first:null,fromSheet:false,mode:"",sh:[],rw:[]};
+var SPL={on:false,fid:null,ids:[],cut:{},skip:{},txt:[],cur:0,undo:[],dirty:{},paused:false,liveFid:null,first:null,fromSheet:false,mode:"",sh:[],rw:[]};
 function spT(t,ms){var e=$("spToast");if(e){e.textContent=t;e.classList.add("on");clearTimeout(spT.t);spT.t=setTimeout(function(){e.classList.remove("on")},ms||1300)}else if(R.open)toast(t,ms)}
-function spSave(){var a=[];SPL.ids.forEach(function(id,i){if(i>0&&SPL.cut[id])a.push(id)});spPutS(SPL.fid,a)}
+function spSave(){var a=[];SPL.ids.forEach(function(id,i){if(i>0&&SPL.cut[id])a.push(id);if(SPL.skip[id])a.push("!"+id)});spPutS(SPL.fid,a)}
 function spStarts(){var s=[0],i;for(i=1;i<SPL.ids.length;i++)if(SPL.cut[SPL.ids[i]])s.push(i);return s}
 function spBounds(i){var st=spStarts(),k=0,j;for(j=0;j<st.length;j++)if(st[j]<=i)k=j;return{a:st[k],b:k+1<st.length?st[k+1]:SPL.ids.length,k:k}}
 function spPaint(){
   var st=spStarts(),n=SPL.ids.length,k,i,a,b,lens=[];
   for(i=0;i<n;i++)SPL.sh[i].className="sp-sh";
-  for(k=0;k<st.length;k++){a=st[k];b=k+1<st.length?st[k+1]:n;lens.push(b-a);
-    SPL.sh[a].className="sp-sh on p"+(k%2);SPL.sh[a].textContent="SET "+(k+1)+" \u00b7 "+(b-a)+" cards"+(a>0?"   \u00b7  tap here to merge with the set above":"");
-    for(i=a;i<b;i++)SPL.rw[i].className="sp-r p"+(k%2)+(i===b-1&&b<n?" end":"")+(i===SPL.cur?" cur":"")}
+  for(k=0;k<st.length;k++){a=st[k];b=k+1<st.length?st[k+1]:n;var cnt=0;for(i=a;i<b;i++)if(!SPL.skip[SPL.ids[i]])cnt++;lens.push(cnt);
+    SPL.sh[a].className="sp-sh on p"+(k%2);SPL.sh[a].textContent="SET "+(k+1)+" \u00b7 "+cnt+" cards"+(a>0?"   \u00b7  tap here to merge with the set above":"");
+    for(i=a;i<b;i++)SPL.rw[i].className="sp-r p"+(k%2)+(i===b-1&&b<n?" end":"")+(i===SPL.cur?" cur":"")+(SPL.skip[SPL.ids[i]]?" skip":"")}
   var s=$("spSum");if(s)s.textContent=st.length+" set"+(st.length>1?"s":"")+" \u00b7 "+n+" cards \u00b7 "+lens.slice(0,14).join(" + ")+(lens.length>14?" \u2026":"")}
 function spCommit(){SPL.dirty[SPL.fid]=true;spSave();spPaint()}
-function spPush(){SPL.undo.push(Object.keys(SPL.cut));if(SPL.undo.length>200)SPL.undo.shift()}
-function spUndo(){var s=SPL.undo.pop();if(!s){spT("Nothing to undo",900);return}SPL.cut={};s.forEach(function(k){SPL.cut[k]=1});spCommit()}
+function spPush(){SPL.undo.push({c:Object.keys(SPL.cut),s:Object.keys(SPL.skip)});if(SPL.undo.length>200)SPL.undo.shift()}
+function spUndo(){var s=SPL.undo.pop();if(!s){spT("Nothing to undo",900);return}SPL.cut={};SPL.skip={};s.c.forEach(function(k){SPL.cut[k]=1});s.s.forEach(function(k){SPL.skip[k]=1});spCommit()}
 // the set ends after card i (a cut before card i+1); same call again removes it
 function spToggle(i){if(i<0||i>=SPL.ids.length-1)return false;var id=SPL.ids[i+1],had=!!SPL.cut[id];spPush();if(had)delete SPL.cut[id];else SPL.cut[id]=1;spCommit();return!had}
 function spMerge(i){var id=SPL.ids[i];if(!(i>0&&SPL.cut[id]))return;spPush();delete SPL.cut[id];spCommit()}
 function spN(){var v=Math.round(parseFloat(($("spN")||{}).value));return v>0?v:0}
 function spEvery(){var n=spN();if(!n){spT("Type how many cards per set",1100);return}spPush();SPL.cut={};for(var i=n;i<SPL.ids.length;i+=n)SPL.cut[SPL.ids[i]]=1;spCommit();spT("Whole file cut every "+n,1000)}
 function spSplitHere(){var n=spN();if(!n){spT("Type how many cards per set",1100);return}var b=spBounds(SPL.cur),i;spPush();for(i=b.a+1;i<b.b;i++)delete SPL.cut[SPL.ids[i]];for(i=b.a+n;i<b.b;i+=n)SPL.cut[SPL.ids[i]]=1;spCommit();spT("This set cut every "+n,1000)}
-function spClear(){if(!Object.keys(SPL.cut).length)return;if(!confirm("Remove every cut of this file?"))return;spPush();SPL.cut={};spCommit()}
+function isNumCard(t){return/^\s*[0-9]+\s*[.):\-]?\s*$/.test(t||"")}
+// every number-only card is a divider: the cards above it end as one set, the number card itself is left out
+function spNumbers(){var n=SPL.ids.length,k=0,i;spPush();SPL.cut={};SPL.skip={};
+  for(i=0;i<n;i++)if(isNumCard(SPL.txt[i])){k++;SPL.skip[SPL.ids[i]]=1;if(i>0)SPL.cut[SPL.ids[i]]=1;if(i<n-1)SPL.cut[SPL.ids[i+1]]=1}
+  if(!k){SPL.undo.pop();spT("No cards with only a number found",1600);return}
+  spCommit();spT("\ud83d\udd22 "+k+" number cards left out \u00b7 "+spStarts().length+" sets",2200)}
+function spSkip(i){var id=SPL.ids[i];if(!id)return;spPush();if(SPL.skip[id])delete SPL.skip[id];else SPL.skip[id]=1;spCommit();spT(SPL.skip[id]?"Card left out of the sets":"Card is back in its set",1000)}
+function spClear(){if(!Object.keys(SPL.cut).length&&!Object.keys(SPL.skip).length)return;if(!confirm("Remove every cut of this file?"))return;spPush();SPL.cut={};SPL.skip={};spCommit()}
 function spCur(i){
   var n=SPL.ids.length;if(!n)return;i=Math.max(0,Math.min(n-1,i));
   if(SPL.rw[SPL.cur])SPL.rw[SPL.cur].classList.remove("cur");SPL.cur=i;
@@ -8871,6 +8880,7 @@ function spKey(e){
   else if(k==="["){spJump(-1)}else if(k==="]"){spJump(1)}
   else if(k==="a"||k==="A"||k==="n"||k==="N"){var inp=$("spN");if(inp){inp.focus();inp.select()}}
   else if(k==="f"||k==="F")spFull();
+  else if(k==="x"||k==="X")spSkip(SPL.cur);else if(k==="g"||k==="G")spNumbers();
   else if(k==="Escape"||k==="d"||k==="D")spClose();
   else u=false;
   if(u)e.preventDefault()}
@@ -8879,8 +8889,8 @@ function spLoad(fid){
   var map={};A().reelCards(fid).forEach(function(c){map[c.id]=c});
   var ids=fileIds(fid).filter(function(w){return map[w]});
   if(ids.length<2){spT("This file needs at least 2 cards");return false}
-  var cut={};spGetS(fid).forEach(function(id){cut[id]=1});
-  SPL.fid=fid;SPL.ids=ids;SPL.cut=cut;SPL.cur=0;SPL.undo=[];
+  var cut={},skip={};spGetS(fid).forEach(function(id){if(id.charAt(0)==="!")skip[id.slice(1)]=1;else cut[id]=1});
+  SPL.fid=fid;SPL.ids=ids;SPL.cut=cut;SPL.skip=skip;SPL.txt=ids.map(function(w){return String(map[w].text||"")});SPL.cur=0;SPL.undo=[];
   var h='';
   ids.forEach(function(id,i){var c=map[id];
     h+='<div class="sp-sh" data-i="'+i+'"></div><div class="sp-r" data-i="'+i+'"><span class="sp-i">'+(i+1)+'</span>'+((c.qa||!c.image)?'':'<img loading="lazy" alt="" src="'+esc(c.image)+'">')+
@@ -8900,14 +8910,14 @@ function spOpen(fid,fromSheet,mode,full){
   if(!cfg.manual){cfg.manual=true;saveCfg()}
   var opts=pf.map(function(f){return '<option value="'+esc(f.id)+'"'+(f.id===fid?' selected':'')+'>'+esc(f.name)+' \u00b7 '+f.words+'</option>'}).join("");
   var h='<div class="sp-h"><div class="sp-t"><span>\u2702 Split into sets <select id="spF">'+opts+'</select></span><small id="spSum"></small></div>'+
-    '<div class="sp-b"><button type="button" data-a="undo">\u21b6 Undo</button><span class="sp-n"><input type="number" id="spN" min="1" inputmode="numeric" value="'+(cfg.setSize||20)+'"><button type="button" data-a="every">Whole file every N</button></span><button type="button" data-a="clear">\ud83d\uddd1 Clear</button><button type="button" data-a="full">\u26f6 Full screen</button><button type="button" class="ok" data-a="done">\u2713 Done</button></div>'+
-    '<div class="sp-k">\u2328 <b>\u2191 \u2193</b> move \u00b7 <b>Space / Enter / \u2192</b> this card ends the set (and moves on) \u00b7 <b>M</b> merge with set above \u00b7 <b>E</b> cut this set every N \u00b7 <b>[ ]</b> jump set \u00b7 <b>U / \u2190</b> undo \u00b7 <b>A</b> type N \u00b7 <b>F</b> full screen \u00b7 <b>D / Esc</b> done.<br>Mouse / touch: tap <b>\u2702</b> on a card, or tap a coloured SET bar to merge. Saved instantly, and the sets travel with the file when you share it.</div></div><div class="sp-l" id="spL"></div><div id="spToast"></div>';
+    '<div class="sp-b"><button type="button" data-a="undo">\u21b6 Undo</button><span class="sp-n"><input type="number" id="spN" min="1" inputmode="numeric" value="'+(cfg.setSize||20)+'"><button type="button" data-a="every">Whole file every N</button></span><button type="button" data-a="nums" title="Cards that contain only a number become dividers (G)">\ud83d\udd22 Numbers = dividers</button><button type="button" data-a="clear">\ud83d\uddd1 Clear</button><button type="button" data-a="full">\u26f6 Full screen</button><button type="button" class="ok" data-a="done">\u2713 Done</button></div>'+
+    '<div class="sp-k">\u2328 <b>\u2191 \u2193</b> move \u00b7 <b>Space / Enter / \u2192</b> this card ends the set (and moves on) \u00b7 <b>M</b> merge with set above \u00b7 <b>E</b> cut this set every N \u00b7 <b>[ ]</b> jump set \u00b7 <b>U / \u2190</b> undo \u00b7 <b>A</b> type N \u00b7 <b>G</b> number cards = dividers \u00b7 <b>X</b> leave this card out \u00b7 <b>F</b> full screen \u00b7 <b>D / Esc</b> done.<br>Mouse / touch: tap <b>\u2702</b> on a card, or tap a coloured SET bar to merge. Saved instantly, and the sets travel with the file when you share it.</div></div><div class="sp-l" id="spL"></div><div id="spToast"></div>';
   var el=$("rlSplit");el.innerHTML=h;el.classList.add("on");
   el.onclick=function(e){
     var b=e.target.closest?e.target.closest("button[data-a]"):null;
     if(b){var a=b.getAttribute("data-a");
       if(a==="cut"){var i=+b.getAttribute("data-i");spCur(i);spToggle(i)}
-      else if(a==="undo")spUndo();else if(a==="every")spEvery();else if(a==="clear")spClear();else if(a==="full")spFull();else if(a==="done")spClose();
+      else if(a==="undo")spUndo();else if(a==="every")spEvery();else if(a==="nums")spNumbers();else if(a==="clear")spClear();else if(a==="full")spFull();else if(a==="done")spClose();
       return}
     var sh=e.target.closest?e.target.closest(".sp-sh.on"):null;
     if(sh){spMerge(+sh.getAttribute("data-i"));return}
