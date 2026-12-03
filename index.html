@@ -8334,6 +8334,7 @@ function css2(){return [
 '#rlSched{font-size:12px;padding:5px 10px;border-radius:12px;background:#0007;margin-bottom:4px}#rlSched u{display:block;height:4px;border-radius:2px;background:#1fbf75;margin-top:3px}',
 'body.rl-ui-off #rlMore,body.rl-clean #rlMore{display:none}#rlPillRow{justify-content:center}#rlAuto{display:none!important}#rlPause{display:none!important}',
 'body.rl-clean #rlOrd,body.rl-clean #rlMissQ,body.rl-clean #rlDone,body.rl-clean #rlUi{display:none!important}body.rl-clean #rlRot,body.rl-clean #rlCfg,body.rl-clean #rlFs{display:inline-block!important}',
+'#rlEnd{display:none;position:absolute;inset:0;z-index:4;background:#0b0b14;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900;padding:24px}#rlEnd.on{display:flex}#rlEnd small{display:block;margin-top:10px;font-size:16px;font-weight:600;opacity:.75}',
 '#rlPaused{display:none;position:absolute;inset:0;z-index:5;background:transparent;pointer-events:none}#rlPaused.on{display:flex}',
 '.rl-pop{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:42px;font-weight:900;color:#3dffa0;z-index:8;pointer-events:none;animation:rlUp .9s ease-out forwards}.rl-pop.bad{color:#ff5470}',
 '@keyframes rlUp{to{opacity:0;transform:translate(-50%,-70px)}}',
@@ -8468,7 +8469,7 @@ function boot(){
   ["reelsModeBtn","rlRoot","rlStyle","rlSplit"].forEach(function(i){var e=$(i);if(e&&e.parentNode)e.parentNode.removeChild(e)});
   var st=document.createElement("style");st.id="rlStyle";st.textContent=css()+css2()+rotCss()+spCss();document.head.appendChild(st);
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
-  mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
+  mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlEnd"><div><div style="font-size:54px">✅</div>Time over<small>Tap anywhere to see the first card</small></div></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
   '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="When the timer ends: tap through the cards (key M switches)">👆 Tap through</button><button type="button" id="rlAfR" title="When the timer ends: run the timer again">🔁 Run again</button></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
@@ -8752,7 +8753,7 @@ function pass(fi,si,mi,only,st){
       var feed=$("rlFeed");feed.innerHTML="";R.items=[];R.idx=0;R.rev={};R.jud={};R.undo=[];
       if(!rest.length){saveRun();hud();advance();return true}   // everything in this round was already judged
       its=rest.slice();if(!cfg.order&&(only||R.modes[mi]!=="s2w"))shuf(its);   // first round (Stroke > Word) is always in order; random only applies to later rounds
-      R.items=its;R.man=false;R.tcIdx=-1;R.tcLeft=0;R.tcAt=0;R.tcDebt=0;R.lastEnd=0;audPrep();
+      R.items=its;R.man=false;R.manWait=false;(function(){var en=$("rlEnd");if(en)en.classList.remove("on")})();R.tcIdx=-1;R.tcLeft=0;R.tcAt=0;R.tcDebt=0;R.lastEnd=0;audPrep();
       for(var i=0;i<=its.length;i++){var s=document.createElement("section");s.className="rl-s";feed.appendChild(s)}
       feed.scrollTop=0;fillWindow();saveRun();hud();
       var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+"time per card follows its letters":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
@@ -9217,13 +9218,14 @@ function showCard(j){
   fillWindow();hud();onActive()}
 function manualNext(d){
   if(!manualOn())return;var n=R.items.length;if(!n)return;
+  if(R.manWait){R.manWait=false;var en=$("rlEnd");if(en)en.classList.remove("on");showCard(0);return}   // first touch after the timer: show the first card
   showCard((R.idx+(d||1)+n)%n)}   // after the last card it goes back to the first
 function endTimed(){
   if(!R.run||!timed()||!R.items.length)return;
   clearTimeout(R.endT);clearTimeout(R.nxT);stopT();audStop();
-  R.man=true;R.tcIdx=-1;R.tcLeft=0;
-  toast("✅ Time over · tap anywhere for the next card",2800);
-  showCard(0)}
+  R.man=true;R.manWait=true;R.tcIdx=-1;R.tcLeft=0;silence();
+  var en=$("rlEnd");if(en)en.classList.add("on");   // the first card stays hidden until you touch the screen
+  hud()}
 // quick switches beside the timer button: what happens when the timer ends (pressing the lit one again goes to "Next set")
 function afCycle(){var o=["tap","repeat","next"],i=o.indexOf(cfg.afterSet);cfg.afterSet=o[(i+1)%3];saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
 function afSet(v){cfg.afterSet=(cfg.afterSet===v)?"next":v;saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
@@ -9599,7 +9601,7 @@ function finish(){
   tone(523,.15,"triangle",.09);tone(659,.15,"triangle",.09,.15);tone(784,.15,"triangle",.09,.3);tone(1047,.4,"triangle",.09,.45)}
 function quit(){if(R.run)saveRun();R.run=false;closeReels()}
 function closeReels(){
-  audStop();R.man=false;svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
+  audStop();R.man=false;R.manWait=false;(function(){var en=$("rlEnd");if(en)en.classList.remove("on")})();svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
   $("rlRoot").classList.remove("on");document.body.classList.remove("reels-open","rl-clean","rl-ui-off");
   var sh=$("rlSheet");sh.classList.remove("on");sh.innerHTML="";sh.style.background="";
   try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
