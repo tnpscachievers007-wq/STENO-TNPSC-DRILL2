@@ -8362,6 +8362,7 @@ function css2(){return [
 '#rlSV .sv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}',
 '#rlSV .sv-c{background:#fff;color:#111;border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}',
 '#rlSV .sv-c img{width:100%;height:calc(var(--rl-img,100)*.24vh);height:calc(var(--rl-img,100)*.24dvh);object-fit:contain}',
+'#rlSV .sv-c{position:relative}#rlSV .sv-x{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:#e5484d;color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1}#rlSV .sv-c.gone{opacity:.35}#rlSV .sv-c.gone b,#rlSV .sv-c.gone i{text-decoration:line-through}#rlSV .sv-c.gone .sv-x{background:#2f9e5b}',
 '#rlSV .sv-c b{font-size:22px;line-height:1.25}#rlSV .sv-c i{font-size:15px;opacity:.7;font-style:normal}',
 '#rlUndo{display:none;position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border:1px solid #fff4;background:#000b;color:#fff;border-radius:24px;height:46px;padding:0 20px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}#rlUndo.on{display:block}',
 '#rlEd{display:none;position:fixed;inset:0;z-index:32;background:#000b;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#rlEd.on{display:flex}',
@@ -8381,7 +8382,16 @@ function splitSets(ids,size){var n=ids.length,out=[],i;if(!n)return out;
     if(left>10){for(i=0;i<n;i+=20)out.push(ids.slice(i,i+20))}
     else{var b=Math.floor(n/k),ex=n%k,p=0;for(i=0;i<k;i++){var l=b+(i<ex?1:0);out.push(ids.slice(p,p+l));p+=l}}
   }else{for(i=0;i<n;i+=size)out.push(ids.slice(i,i+size))}return out}
+// Cards you removed from a set in the Set view (kept per file; "Restore removed" brings them back)
+function rmGet(fid){var o=lj("stenoReelsRemoved",{});return (o&&o[fid])||[]}
+function rmPut(fid,arr){var o=lj("stenoReelsRemoved",{})||{};if(arr&&arr.length)o[fid]=arr;else delete o[fid];sj("stenoReelsRemoved",o)}
 function getSets(fid){
+  if(R.sc[fid])return R.sc[fid];
+  var rm=rmGet(fid);if(rm.length){var rmk={};rm.forEach(function(x){rmk[x]=1});R.sc[fid]=null;delete R.sc[fid];
+    var base=getSets0(fid),flt=[];base.forEach(function(st){var q=st.filter(function(id){return!rmk[id]});if(q.length)flt.push(q)});
+    return R.sc[fid]=flt.length?flt:base}
+  return getSets0(fid)}
+function getSets0(fid){
   if(R.sc[fid])return R.sc[fid];
   var seen={},ids=[];["w2s","s2w"].forEach(function(d){A().ids(fid,d).forEach(function(x){var w=x.slice(0,-5);if(!seen[w]){seen[w]=1;ids.push(w)}})});
   var mn=manualSets(fid,ids);if(mn)return R.sc[fid]=mn;   // your own split wins (file order, no shuffle)
@@ -8487,7 +8497,10 @@ function boot(){
     toast(n==="online"?"Online voice only":"Offline voice only",1400)};
   syncNet();
   $("rlSV").onclick=function(e){var b=e.target.closest?e.target.closest("button[data-v]"):null;if(!b)return;
-    if(b.getAttribute("data-v")==="x")svClose();else try{var el=$("rlSV");if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen()}catch(x){}};
+    var dv=b.getAttribute("data-v");
+    if(dv==="rm"){var cd=b.parentNode,id=cd.getAttribute("data-id");if(SV.rm[id]){delete SV.rm[id];cd.classList.remove("gone");b.textContent="✕"}else{SV.rm[id]=1;cd.classList.add("gone");b.textContent="↺"}svCount();return}
+    if(dv==="rs"){var fid=SV.fid,n=rmGet(fid).length;rmPut(fid,[]);SV.rm={};SV.on=false;$("rlSV").classList.remove("on");svReplay("↺ "+n+" removed card"+(n>1?"s":"")+" restored · set restarted");if(SV.paused&&R.paused)togglePause();SV.paused=false;return}
+    if(dv==="x")svClose();else try{var el=$("rlSV");if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen()}catch(x){}};
   $("rlDict").onclick=function(e){var b=e.target.closest?e.target.closest("button[data-d]"):null;
     var sp=e.target.closest?e.target.closest("span[data-i]"):null;
     if(sp){var x=D.cur[+sp.getAttribute("data-i")];D.sel=(D.sel===x)?null:x;dictPaint();return}
@@ -9063,16 +9076,26 @@ function svOpen(){
   if(!R.open||!R.sets||!R.sets[R.si]){toast("Start a set first");return}
   var fid=R.fl[R.fi],map={};A().reelCards(fid).forEach(function(c){map[c.id]=c});
   var h='',n=0;
+  SV.rm={};SV.fid=fid;
   R.sets[R.si].forEach(function(id){var c=map[id];if(!c)return;n++;
     var main=c.qa?c.text:c.text,sub=c.qa&&c.answer?c.answer:"";
-    h+='<div class="sv-c">'+(c.qa?'':(c.image?'<img alt="stroke" src="'+esc(c.image)+'">':''))+'<b>'+esc(main)+'</b>'+(sub?'<i>'+esc(sub)+'</i>':'')+'</div>'});
+    h+='<div class="sv-c" data-id="'+esc(id)+'"><button type="button" class="sv-x" data-v="rm" title="Remove this card from the set">✕</button>'+(c.qa?'':(c.image?'<img alt="stroke" src="'+esc(c.image)+'">':''))+'<b>'+esc(main)+'</b>'+(sub?'<i>'+esc(sub)+'</i>':'')+'</div>'});
   var o=$("rlSV");
-  o.innerHTML='<div class="sv-h"><span>Set '+(R.si+1)+' / '+Math.max(1,R.sets.length)+' · '+n+' words</span><span><button type="button" data-v="fs">⛶ Full screen</button> <button type="button" data-v="x">✕ Close</button></span></div><div class="sv-g">'+h+'</div>';
-  o.scrollTop=0;o.classList.add("on");SV.on=true;
+  o.innerHTML='<div class="sv-h"><span id="svCnt">Set '+(R.si+1)+' / '+Math.max(1,R.sets.length)+' · '+n+' words</span><span>'+(rmGet(fid).length?'<button type="button" data-v="rs">↺ Restore removed ('+rmGet(fid).length+')</button> ':'')+'<button type="button" data-v="fs">⛶ Full screen</button> <button type="button" data-v="x">✕ Close</button></span></div><div class="sv-g">'+h+'</div>';
+  o.scrollTop=0;o.classList.add("on");SV.on=true;SV.n=n;
   SV.paused=false;if(R.run&&!R.paused){togglePause();SV.paused=true}}
+function svCount(){var k=Object.keys(SV.rm||{}).length,e=$("svCnt");if(e)e.textContent="Set "+(R.si+1)+" / "+Math.max(1,R.sets.length)+" · "+(SV.n-k)+" words"+(k?" · "+k+" to remove":"")}
+// re-make the set after cards were removed / restored (the set starts again from its first card)
+function svReplay(msg){
+  var fid=SV.fid,si=R.si;R.sc={};var sets=getSets(fid);if(si>=sets.length)si=Math.max(0,sets.length-1);
+  clearTimeout(R.endT);R.jm=null;R.rKnew=R.rMiss=0;
+  if(!pass(R.fi,si,R.mi,null))finish();
+  toast(msg,1800)}
 function svClose(){
   if(!SV.on)return;SV.on=false;$("rlSV").classList.remove("on");
   try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  var ids=Object.keys(SV.rm||{}),fid=SV.fid;
+  if(ids.length&&fid){var cur=rmGet(fid);ids.forEach(function(x){if(cur.indexOf(x)<0)cur.push(x)});rmPut(fid,cur);SV.rm={};svReplay("🗑 "+ids.length+" card"+(ids.length>1?"s":"")+" removed from the set · set restarted")}
   if(SV.paused&&R.paused)togglePause();SV.paused=false}
 // ---------- Voice switch: Online / Offline (the offline voice is chosen in Settings) ----------
 var NETL={online:"🟢 Online",offline:"📴 Offline"};
