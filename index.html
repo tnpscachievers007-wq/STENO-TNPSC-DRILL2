@@ -8731,12 +8731,15 @@ async function vidRun(cv,dest){
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   var stopped=new Promise(function(r){rec.onstop=r});
   function nextClip(){if(k+1<list.length&&performance.now()-t0<slotEnd){k++;playClip()}else{playing=false;try{el.pause()}catch(e){}}}
-  function playClip(){playing=true;el.onended=nextClip;el.src=list[k];el.defaultPlaybackRate=rate;el.playbackRate=rate;try{el.preservesPitch=true}catch(e){}var p=el.play();if(p&&p.catch)p.catch(function(){})}
+  function playClip(){playing=true;el.onended=nextClip;if(el.src!==list[k])el.src=list[k];else{try{el.currentTime=0}catch(e){}}el.defaultPlaybackRate=rate;el.playbackRate=rate;try{el.preservesPitch=true}catch(e){}var p=el.play();if(p&&p.catch)p.catch(function(){})}
   function cardAudio(i){try{el.pause()}catch(e){}playing=false;el.onended=null;list=clipsOf(items[i].c);if(!list.length||!dest)return;
     var sumE=0;eff[i].forEach(function(x){sumE+=x});var slot=(st[i+1]-st[i])/1000;rate=sumE>0?Math.min(4,Math.max(1,sumE/Math.max(.15,slot-.12))):1;k=0;slotEnd=st[i+1];playClip()}
   vidDraw(off,items[0],0,0);cv.getContext("2d").drawImage(off,0,0);
   vidStatus("Recording…");var t0=0;
-  rec.start(1000);t0=performance.now();
+  // preload the first clip so its sound starts the instant recording starts (no gap at the beginning)
+  var l0=clipsOf(items[0].c);
+  if(l0.length&&dest){try{el.pause();el.onended=null;el.src=l0[0];await new Promise(function(r){var d=false;function f(){if(!d){d=true;r()}}el.oncanplaythrough=f;el.onloadeddata=f;setTimeout(f,2500)});el.oncanplaythrough=null;el.onloadeddata=null}catch(e){}}
+  rec.start(1000);t0=performance.now();cur=0;cardAudio(0);
   VID.tm=setInterval(function(){
     var t=performance.now()-t0;
     if(VID.cancel){clearInterval(VID.tm);return vidClose()}
