@@ -8639,7 +8639,7 @@ function openSheet(mode){
   else if(!live&&lens.length>1)h+='<div class="rl-row"><label>Start from set</label><div class="rl-chips">'+lens.map(function(L,i){return chip("sset",i,"Set "+(i+1)+" · "+L,(cfg.startSet|0)===i)}).join("")+'</div></div>';
   h+='<p>'+(n?n+' cards → '+lens.length+' set'+(lens.length===1?'':'s')+': '+lens.slice(0,8).join(' + ')+(lens.length>8?' + …':''):'No cards.')+' A set moves on only when every card is Knew; missed cards come back in a short round.</p>';
   var stS=cfg.setTime|0;
-  h+='<div class="rl-row"><label>⏱ Set timer · the whole set plays in this time (cards spread evenly, card + word shown together, no rounds)</label><div class="rl-chips">'+chip("setTime","0","OFF",!stS)+[60,120,180,300,600].map(function(q){return chip("setTime",q,(q/60)+" min",stS===q)}).join("")+'</div><div class="rl-stp" style="margin-top:8px"><input type="number" inputmode="decimal" min="0" step="0.5" id="rlSetTimeIn" placeholder="Custom minutes" value="'+(stS?+(stS/60).toFixed(2):"")+'"></div></div>';
+  h+='<div class="rl-row"><label>⏱ Set timer · the whole set plays in this time (cards spread evenly, card + word shown together, no rounds)</label><div class="rl-chips">'+chip("setTime","0","OFF",!stS)+[30,45,60,120,180,300,600].map(function(q){return chip("setTime",q,q<60?q+" s":(q/60)+" min",stS===q)}).join("")+'</div><div class="rl-stp" style="margin-top:8px"><input type="number" inputmode="numeric" min="0" step="1" id="rlSetTimeIn" placeholder="Min" value="'+(stS?Math.floor(stS/60):"")+'"><span>min</span><input type="number" inputmode="numeric" min="0" max="59" step="1" id="rlSetTimeSec" placeholder="Sec" value="'+(stS?stS%60:"")+'"><span>sec</span></div></div>';
   if(stS)h+='<div class="rl-row"><label>When the timer ends</label><div class="rl-chips">'+chip("afterSet","tap","👆 Tap through the cards",cfg.afterSet==="tap")+chip("afterSet","repeat","🔁 Run the timer again",cfg.afterSet==="repeat")+chip("afterSet","next","⏭ Next set",cfg.afterSet==="next")+'</div></div>';
   h+=num("rev","Auto-reveal (s)",1);
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
@@ -8676,7 +8676,7 @@ function openSheet(mode){
     else cfg[g]=v;
     saveCfg();again()};
   [].forEach.call(sh.querySelectorAll("[data-n]"),function(i){i.onchange=function(){var v=Math.round(parseFloat(i.value));cfg[i.dataset.n]=v>0?v:(i.dataset.n==="setSize"?0:1);saveCfg();if(i.dataset.n==="target"&&R.run){R.target=cfg.target;saveRun();hud()}if(i.dataset.n==="setSize")again();if(i.dataset.n==="missA"||i.dataset.n==="missB"||i.dataset.n==="miss"||i.dataset.n==="missW"||i.dataset.n==="miss3")hud()}});
-  var sti=$("rlSetTimeIn");if(sti)sti.onchange=function(){var m=parseFloat(sti.value);cfg.setTime=m>0?Math.round(m*60):0;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder();saveCfg();again()};
+  var sti=$("rlSetTimeIn");var sts=$("rlSetTimeSec");if(sti)sti.onchange=sts.onchange=function(){var m=Math.max(0,Math.floor(parseFloat(sti.value)||0)),sc=Math.max(0,Math.round(parseFloat(sts.value)||0));cfg.setTime=m*60+sc;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder();saveCfg();again()};
   var so=$("rlSplitOpen");if(so)so.onclick=function(){spOpen(cfg.file,true,mode)};
   $("rlImg").oninput=function(){cfg.img=+this.value;$("rlImgV").textContent=this.value;saveCfg();vars()};
   $("rlTxt").oninput=function(){cfg.txt=+this.value;$("rlTxtV").textContent=this.value;saveCfg();vars()};
