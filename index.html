@@ -9146,10 +9146,10 @@ function stopT(){
   if(R.tcAt){R.tcLeft=Math.max(0,R.tcDur-(Date.now()-R.tcAt));R.tcAt=0}   // remember how much of this card's time is left, so pause / hold / settings do not restart the card
   clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=R.tm=null;var f=$("rlFill");if(f){f.style.transition="none";f.style.width="0"}
   audSyncSoon()}
-// Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less).
+// Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less). Minimum count is 5 letters.
 function cardMs(i){
   var its=R.items||[],n=its.length;if(!n)return 300;
-  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}   // letters and digits only: no spaces, hyphens or punctuation
+  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(5,m?m.length:0)}   // letters and digits only (no spaces, hyphens, punctuation); a card with fewer than 5 counts as 5
   var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
   return Math.max(150,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
