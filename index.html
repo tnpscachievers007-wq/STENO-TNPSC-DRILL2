@@ -3327,6 +3327,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     attachBoost(activeAudio);
     activeAudio.play().catch(function(e){ console.warn("Audio playback failed:", e); });
   }
+  // play several clips one after another (Reels: a card that has two or more audios plays all of them, in order)
+  var clipTok = 0;
+  function playClips(list){
+    var tok = ++clipTok, i = 0;
+    (function nx(){
+      if(tok !== clipTok || i >= list.length) return;
+      playAudio(list[i++]);
+      if(activeAudio) activeAudio.onended = nx;
+    })();
+  }
   // recorded-audio loudness (same setting for Game mode and Reels mode)
   function attachBoost(el){
     try{
@@ -7988,7 +7998,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var ws = f.id === state.activeFileId ? state.words : f.words;
       return (ws || []).map(function(w){
         var st1 = state.stats[w.id + "::s2w"] || {}, st2 = state.stats[w.id + "::w2s"] || {};
-        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", audio: w.audio || "", answer: isQA(w) ? String(w.answer || "") : "", qa: isQA(w),
+        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", audio: w.audio || "", audios: [w.audio].concat(w.audioMore || []).filter(Boolean), answer: isQA(w) ? String(w.answer || "") : "", qa: isQA(w),
           last: { s2w: st1.last || null, w2s: st2.last || null }, seen: { s2w: (st1.seen || 0) > 0, w2s: (st2.seen || 0) > 0 } };
       });
     },
@@ -8004,11 +8014,17 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if(patch.text !== undefined) w.text = String(patch.text);
       if(isQA(w) && patch.answer !== undefined) w.answer = String(patch.answer);
       if(patch.image !== undefined) w.image = patch.image || null;
+      if(patch.audios !== undefined){   // every audio clip of the card in play order: the first is the word's own audio, the rest are extra clips
+        var au = (patch.audios || []).filter(Boolean);
+        w.audio = au[0] || null;
+        if(au.length > 1) w.audioMore = au.slice(1); else delete w.audioMore;
+      }
       save(); try{ renderLibrary(); }catch(e){}
       return true;
     },
     speak: function(t){ speak(t); },
-    playClip: function(src){ playAudio(src); return true; },   // Reels: play the clip saved with a word
+    playClip: function(src){ playAudio(src); return true; },
+    playClips: function(list){ playClips(list); return true; },   // Reels: play the clip saved with a word
     boostEl: function(el){ attachBoost(el); },                  // Reels: same loudness setting for its own audio players
     voiceMode: function(m){ if(m === "online" || m === "offline"){ state.settings.ttsNet = m; save(); } return state.settings.ttsNet === "offline" ? "offline" : "online"; },
     // Reels mode: is a voice or audio clip still playing, and stop it.
@@ -8364,6 +8380,7 @@ function css2(){return [
 '#rlSV .sv-c{background:#fff;color:#111;border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}',
 '#rlSV .sv-c img{width:100%;height:calc(var(--rl-img,100)*.24vh);height:calc(var(--rl-img,100)*.24dvh);object-fit:contain}',
 '#rlSV .sv-c{position:relative}#rlSV .sv-x{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:50%;border:0;background:#e5484d;color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1}#rlSV .sv-c.gone{opacity:.35}#rlSV .sv-c.gone b,#rlSV .sv-c.gone i{text-decoration:line-through}#rlSV .sv-c.gone .sv-x{background:#2f9e5b}',
+'#rlSV .sv-hint{font-size:13px;opacity:.75;padding:0 2px 10px;line-height:1.35}#rlSV .sv-ar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;width:100%;min-height:34px;border:2px dashed transparent;border-radius:12px;padding:3px;box-sizing:border-box}#rlSV.drag .sv-ar{border-color:#8a3dff66}#rlSV .sv-c.over{outline:3px solid #8a3dff}#rlSV .sv-a{display:inline-flex;align-items:center;gap:6px;background:#8a3dff;color:#fff;border-radius:16px;padding:5px 6px 5px 11px;font-size:14px;font-weight:800;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}#rlSV .sv-a.ov{outline:3px solid #ffc933}#rlSV .sv-ax{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#0003;font-size:15px}#rlSV .sv-ghost{position:fixed;z-index:80;pointer-events:none;background:#8a3dff;color:#fff;border-radius:16px;padding:6px 14px;font-size:15px;font-weight:900;box-shadow:0 6px 18px #0008}',
 '#rlSV .sv-c b{font-size:22px;line-height:1.25}#rlSV .sv-c i{font-size:15px;opacity:.7;font-style:normal}',
 '#rlUndo{display:none;position:absolute;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border:1px solid #fff4;background:#000b;color:#fff;border-radius:24px;height:46px;padding:0 20px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}#rlUndo.on{display:block}',
 '#rlEd{display:none;position:fixed;inset:0;z-index:32;background:#000b;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}#rlEd.on{display:flex}',
@@ -8813,8 +8830,9 @@ function silence(){try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
 // Stroke image on the front: nothing on appear, the word is read when it is revealed.
 function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:c.answer;if(!s2w)return c.text;return rv?c.text:null}
 // FIRST PREFERENCE: the audio clip saved with the word. The computer voice is only used when the word has no clip.
-function clipOf(it,t){return (it&&it.c&&it.c.audio&&t&&String(t)===String(it.c.text))?it.c.audio:null}
-function sayOne(t,it){var a=A();if(!t||!a)return false;var cl=clipOf(it,t);if(cl&&a.playClip){a.playClip(cl);return true}if(!a.speak)return false;a.speak(t);return true}
+function clipsOf(c){return c?(c.audios&&c.audios.length?c.audios:(c.audio?[c.audio]:[])):[]}   // every clip of the card in play order
+function clipOf(it,t){var l=clipsOf(it&&it.c);return (l.length&&t&&String(t)===String(it.c.text))?l:null}
+function sayOne(t,it){var a=A();if(!t||!a)return false;var cl=clipOf(it,t);if(cl){if(a.playClips){a.playClips(cl);return true}if(a.playClip){a.playClip(cl[0]);return true}}if(!a.speak)return false;a.speak(t);return true}
 // A card became the current one (scrolling forward or back): read its text if text is showing.
 function onActive(){stopT();silence();if(R.caIdx!==R.idx)cAudStop();if(!R.run||D.on)return;
   if(!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it){var st=sayText(it,!!R.rev[R.idx]),ck=clipOf(it,st);
@@ -9080,14 +9098,52 @@ function svOpen(){
   if(!R.open||!R.sets||!R.sets[R.si]){toast("Start a set first");return}
   var fid=R.fl[R.fi],map={};A().reelCards(fid).forEach(function(c){map[c.id]=c});
   var h='',n=0;
-  SV.rm={};SV.fid=fid;
+  SV.rm={};SV.fid=fid;SV.au={};SV.audCh=false;
   R.sets[R.si].forEach(function(id){var c=map[id];if(!c)return;n++;
-    var main=c.qa?c.text:c.text,sub=c.qa&&c.answer?c.answer:"";
-    h+='<div class="sv-c" data-id="'+esc(id)+'"><button type="button" class="sv-x" data-v="rm" title="Remove this card from the set">✕</button>'+(c.qa?'':(c.image?'<img alt="stroke" src="'+esc(c.image)+'">':''))+'<b>'+esc(main)+'</b>'+(sub?'<i>'+esc(sub)+'</i>':'')+'</div>'});
+    var main=c.qa?c.text:c.text,sub=c.qa&&c.answer?c.answer:"";SV.au[id]=clipsOf(c).slice();
+    h+='<div class="sv-c" data-id="'+esc(id)+'"><button type="button" class="sv-x" data-v="rm" title="Remove this card from the set">✕</button>'+(c.qa?'':(c.image?'<img alt="stroke" src="'+esc(c.image)+'">':''))+'<b>'+esc(main)+'</b>'+(sub?'<i>'+esc(sub)+'</i>':'')+'<div class="sv-ar">'+svChips(id)+'</div></div>'});
   var o=$("rlSV");
-  o.innerHTML='<div class="sv-h"><span id="svCnt">Set '+(R.si+1)+' / '+Math.max(1,R.sets.length)+' · '+n+' words</span><span>'+(rmGet(fid).length?'<button type="button" data-v="rs">↺ Restore removed ('+rmGet(fid).length+')</button> ':'')+'<button type="button" data-v="fs">⛶ Full screen</button> <button type="button" data-v="x">✕ Close</button></span></div><div class="sv-g">'+h+'</div>';
+  o.innerHTML='<div class="sv-h"><span id="svCnt">Set '+(R.si+1)+' / '+Math.max(1,R.sets.length)+' · '+n+' words</span><span>'+(rmGet(fid).length?'<button type="button" data-v="rs">↺ Restore removed ('+rmGet(fid).length+')</button> ':'')+'<button type="button" data-v="fs">⛶ Full screen</button> <button type="button" data-v="x">✕ Close</button></span></div><div class="sv-hint">🔊 Drag an audio onto another card to copy it · drag inside a card to change the order (1 plays first) · tap to listen · × removes it</div><div class="sv-g">'+h+'</div>';
   o.scrollTop=0;o.classList.add("on");SV.on=true;SV.n=n;
   SV.paused=false;if(R.run&&!R.paused){togglePause();SV.paused=true}}
+function svChips(id){var l=SV.au[id]||[];return l.map(function(u,i){return '<span class="sv-a" data-i="'+i+'">🔊 '+(i+1)+'<b class="sv-ax">×</b></span>'}).join("")}
+function svCard(id){var g=$("rlSV").querySelectorAll(".sv-c");for(var i=0;i<g.length;i++)if(g[i].getAttribute("data-id")===id)return g[i];return null}
+function svRefresh(id){var c=svCard(id);if(c){var r=c.querySelector(".sv-ar");if(r)r.innerHTML=svChips(id)}}
+function svPut(id){var l=SV.au[id]||[],ok=false;try{ok=A().editCard(SV.fid,id,{audios:l})}catch(e){}
+  if(!ok){toast("Could not save the audio");return false}
+  R.items.forEach(function(x){if(x.c.id===id){x.c.audios=l.slice();x.c.audio=l[0]||""}});
+  SV.audCh=true;R.plan=null;svRefresh(id);return true}
+// drop: onto another card = copy (at the end, or before the audio you drop on); inside the same card = change the order
+function svDrop(src,t){
+  var u=(SV.au[src.id]||[])[src.i];if(!u||!t)return;
+  var tid=t.card.getAttribute("data-id"),tl=SV.au[tid]=SV.au[tid]||[],j=t.chip?+t.chip.getAttribute("data-i"):tl.length;
+  if(tid===src.id){var l=tl.slice();l.splice(src.i,1);var pos=t.chip?(j>src.i?j-1:j):l.length;l.splice(pos,0,u);
+    if(l.join("|")===tl.join("|"))return;SV.au[tid]=l;if(svPut(tid))toast("↕ Order changed",1000)}
+  else{if(tl.indexOf(u)>-1){toast("That card already has this audio",1400);return}
+    tl.splice(j,0,u);if(svPut(tid))toast("🔊 Audio copied · it plays "+(j+1===tl.length?"last":"in position "+(j+1)),1400)}}
+(function(){var dr=null,gh=null;
+  function tgt(x,y){var el=document.elementFromPoint(x,y);if(!el||!el.closest)return null;var cd=el.closest(".sv-c");if(!cd)return null;var ch=el.closest(".sv-a");return{card:cd,chip:ch&&cd.contains(ch)?ch:null}}
+  function clr(){var o=$("rlSV"),q=o.querySelectorAll(".over,.ov");for(var i=0;i<q.length;i++)q[i].classList.remove("over","ov")}
+  function end(){if(gh&&gh.parentNode)gh.parentNode.removeChild(gh);gh=null;clr();$("rlSV").classList.remove("drag");dr=null}
+  document.addEventListener("pointerdown",function(e){
+    if(!SV.on||!e.target||!e.target.closest)return;var ch=e.target.closest("#rlSV .sv-a");if(!ch||(e.button||0)>0)return;
+    var cd=ch.closest(".sv-c");dr={id:cd.getAttribute("data-id"),i:+ch.getAttribute("data-i"),x:e.clientX,y:e.clientY,on:false,xb:!!e.target.closest(".sv-ax"),pid:e.pointerId};e.preventDefault()},true);
+  document.addEventListener("pointermove",function(e){
+    if(!dr||e.pointerId!==dr.pid)return;
+    if(!dr.on){if(Math.abs(e.clientX-dr.x)+Math.abs(e.clientY-dr.y)<10)return;dr.on=true;
+      gh=document.createElement("span");gh.className="sv-ghost";gh.textContent="🔊 "+(dr.i+1);$("rlSV").appendChild(gh);$("rlSV").classList.add("drag")}
+    gh.style.left=(e.clientX-20)+"px";gh.style.top=(e.clientY-36)+"px";
+    var o=$("rlSV");if(e.clientY<90)o.scrollTop-=16;else if(e.clientY>window.innerHeight-90)o.scrollTop+=16;
+    clr();gh.style.display="none";var t=tgt(e.clientX,e.clientY);gh.style.display="";
+    if(t){t.card.classList.add("over");if(t.chip)t.chip.classList.add("ov")}e.preventDefault()},true);
+  document.addEventListener("pointerup",function(e){
+    if(!dr||e.pointerId!==dr.pid)return;var d=dr;
+    if(d.on){gh.style.display="none";var t=tgt(e.clientX,e.clientY);end();if(t)svDrop(d,t)}
+    else{end();
+      if(d.xb){(SV.au[d.id]||[]).splice(d.i,1);svPut(d.id)}   // × : remove this audio from the card
+      else{var u=(SV.au[d.id]||[])[d.i];try{if(u)A().playClip(u)}catch(x){}}}   // tap : listen
+  },true);
+  document.addEventListener("pointercancel",function(){if(dr)end()},true)})();
 function svCount(){var k=Object.keys(SV.rm||{}).length,e=$("svCnt");if(e)e.textContent="Set "+(R.si+1)+" / "+Math.max(1,R.sets.length)+" · "+(SV.n-k)+" words"+(k?" · "+k+" to remove":"")}
 // re-make the set after cards were removed / restored (the set starts again from its first card)
 function svReplay(msg){
@@ -9100,6 +9156,7 @@ function svClose(){
   try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   var ids=Object.keys(SV.rm||{}),fid=SV.fid;
   if(ids.length&&fid){var cur=rmGet(fid);ids.forEach(function(x){if(cur.indexOf(x)<0)cur.push(x)});rmPut(fid,cur);SV.rm={};svReplay("🗑 "+ids.length+" card"+(ids.length>1?"s":"")+" removed from the set · set restarted")}
+  else if(SV.audCh&&fid){SV.audCh=false;svReplay("🔊 Audio changed · set restarted")}
   if(SV.paused&&R.paused)togglePause();SV.paused=false}
 // ---------- Voice switch: Online / Offline (the offline voice is chosen in Settings) ----------
 var NETL={online:"🟢 Online",offline:"📴 Offline"};
@@ -9284,7 +9341,7 @@ function audStop(){
 function audPrep(){
   audStop();R.audHas=false;R.audWaitN=0;
   // Timer mode + at least one card has its own audio clip: every card plays ITS OWN clip (first preference), so the one-clip-per-set audio is not used for this set.
-  R.cardAud=!!(timed()&&R.items&&R.items.some(function(it){return it&&it.c&&it.c.audio}));
+  R.cardAud=!!(timed()&&R.items&&R.items.some(function(it){return it&&clipsOf(it.c).length}));
   if(R.cardAud){cAudPreload();return}
   var fid=R.fl&&R.fl[R.fi];if(!fid)return;
   var si=R.si,url=audUrl(fid,si);if(!url)return;
@@ -9337,8 +9394,8 @@ function cardPlan(){
   for(k=0;k<n;k++){w[k]=cWt(its[k]);sum+=w[k]}
   for(k=0;k<n;k++){
     base[k]=tot*w[k]/sum;
-    var o=its[k].c.audio&&R.cAu&&R.cAu[its[k].id],tt=o&&o.t>0?o.t:0,e=o&&o.e>0&&o.e<tt?o.e:tt;
-    need[k]=e>0?e*1000/CA_RATE+120:0;
+    var arr=R.cAu&&R.cAu[its[k].id],tt=0;clipsOf(its[k].c).forEach(function(u,j){tt+=effOf(arr&&arr[j],0)});
+    need[k]=tt>0?tt*1000/CA_RATE+120:0;   // all clips of the card together
     floor[k]=need[k]>0?need[k]:base[k]*.5;
     S+=Math.max(0,base[k]-floor[k]);D+=Math.max(0,need[k]-base[k])}
   var ms=[];
@@ -9353,31 +9410,38 @@ function cardPlan(){
 // Each card has its own time slot (set time shared by the letters on the card). The clip saved with the word is played at
 // the speed it needs to FINISH INSIDE that slot (never slower than normal, up to 4x), and it is cut off when the slot ends,
 // so a 1 minute set can never run longer than 1 minute.
-function cAudStop(){clearInterval(R.caT);var a=R.caEl;R.caEl=null;R.caIdx=-1;R.caOk=false;R.caDone=false;
+function effOf(o,dur){var tt=o&&o.t>0?o.t:(dur||0);return (o&&o.e>0&&o.e<tt)?o.e:tt}   // length of the real sound (no trailing silence)
+function cAudStop(){clearInterval(R.caT);var a=R.caEl;R.caEl=null;R.caIdx=-1;R.caOk=false;R.caDone=false;R.caList=null;R.caK=0;
   if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
 // Measure (in the background) where the real sound ends in every clip, so trailing silence is not counted when working out the speed.
 function cAudPreload(){
   var tok=R.cAuTok=(R.cAuTok||0)+1;R.cAu={};R.caWarn={};R.cAuReady=false;R.plan=null;R.caPlanWarn=0;R.cardWait=0;
-  var list=R.items.filter(function(it){return it&&it.c&&it.c.audio});
-  (function nx(k){if(R.cAuTok!==tok)return;if(k>=list.length){R.cAuReady=true;R.plan=null;return}
-    audDetect(list[k].c.audio).then(function(o){if(R.cAuTok!==tok)return;R.cAu[list[k].id]=o;nx(k+1)})})(0)}
+  var jobs=[];R.items.forEach(function(it){clipsOf(it&&it.c).forEach(function(u,j){jobs.push({id:it.id,j:j,u:u})})});
+  (function nx(k){if(R.cAuTok!==tok)return;if(k>=jobs.length){R.cAuReady=true;R.plan=null;return}
+    var jb=jobs[k];audDetect(jb.u).then(function(o){if(R.cAuTok!==tok)return;(R.cAu[jb.id]=R.cAu[jb.id]||[])[jb.j]=o;nx(k+1)})})(0)}
 function cAudStart(idx){
-  var it=R.items[idx],url=it&&it.c&&it.c.audio;
-  if(!R.cardAud||!url){cAudStop();return}
+  var it=R.items[idx],list=clipsOf(it&&it.c);
+  if(!R.cardAud||!list.length){cAudStop();return}
   if(R.caEl&&R.caIdx===idx){audSyncSoon();return}   // same card carrying on after a pause: the clip carries on from the same second
-  cAudStop();
-  var a=new Audio();R.caEl=a;R.caIdx=idx;R.caOk=false;R.caDone=false;
+  cAudStop();R.caIdx=idx;R.caList=list;R.caDone=false;cAudLoad(0)}
+// a card with two or more audios plays them one after another (in the order set in the Set view), all inside the card's time
+function cAudLoad(k){
+  var old=R.caEl;if(old){try{old.onloadedmetadata=old.onended=old.onerror=null;old.pause();old.removeAttribute("src");old.load()}catch(e){}}
+  var a=new Audio();R.caEl=a;R.caK=k;R.caOk=false;
   try{a.preservesPitch=true;a.mozPreservesPitch=true;a.webkitPreservesPitch=true}catch(e){}
   a.preload="auto";
   try{var b=A();if(b&&b.boostEl)b.boostEl(a)}catch(e){}
-  a.onloadedmetadata=function(){if(R.caEl!==a)return;var d=a.duration;if(!(d>0)||!isFinite(d)){R.caDone=true;return}R.caDur=d;R.caOk=true;audSyncSoon()};
-  a.onended=function(){if(R.caEl===a)R.caDone=true};
-  a.onerror=function(){if(R.caEl===a)R.caDone=true};
-  a.src=url;try{a.load()}catch(e){}}
+  a.onloadedmetadata=function(){if(R.caEl!==a)return;var d=a.duration;if(!(d>0)||!isFinite(d)){cAudAdv(a);return}R.caDur=d;R.caOk=true;audSyncSoon()};
+  a.onended=function(){if(R.caEl===a)cAudAdv(a)};
+  a.onerror=function(){if(R.caEl===a)cAudAdv(a)};
+  a.src=R.caList[k];try{a.load()}catch(e){}}
+function cAudAdv(a){clearInterval(R.caT);if(R.caEl!==a)return;
+  if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else R.caDone=true}
 function cAudPlay(){
   var a=R.caEl;if(!a||!R.caOk)return;
-  var it=R.items[R.caIdx],o=it&&R.cAu&&R.cAu[it.id],tot=(o&&o.t>0)?o.t:R.caDur,end=(o&&o.e>0&&o.e<tot)?o.e:tot;
-  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,avail=Math.max(.15,left-.12),rem=Math.max(.05,end-(a.currentTime||0));
+  var it=R.items[R.caIdx],arr=(it&&R.cAu&&R.cAu[it.id])||[],k=R.caK,end=effOf(arr[k],R.caDur),later=0,j;
+  for(j=k+1;j<(R.caList||[]).length;j++)later+=effOf(arr[j],0);
+  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,avail=Math.max(.15,left-.12),rem=Math.max(.05,end-(a.currentTime||0))+later;
   var need=rem/avail,rate=Math.min(4,Math.max(1,need));
   try{a.playbackRate=rate}catch(e){}
   if(need>4.05&&R.caWarn&&!R.caWarn[R.caIdx]){R.caWarn[R.caIdx]=1;toast("Card "+(R.caIdx+1)+": audio needs "+need.toFixed(1)+"x speed, limited to 4x. The rest is cut when the card's time ends",3600)}
@@ -9385,7 +9449,8 @@ function cAudPlay(){
   clearInterval(R.caT);
   R.caT=setInterval(function(){
     if(R.caEl!==a){clearInterval(R.caT);return}
-    if(a.currentTime>=end-.03||(R.tcSched&&Date.now()>=R.tcSched)){try{a.pause()}catch(e){}R.caDone=true;clearInterval(R.caT)}},40);
+    if(R.tcSched&&Date.now()>=R.tcSched){try{a.pause()}catch(e){}R.caDone=true;clearInterval(R.caT);return}
+    if(a.currentTime>=end-.03){try{a.pause()}catch(e){}cAudAdv(a)}},40);
   if(p&&p.catch)p.catch(function(){if(R.caEl===a)toast("Tap the screen to start the audio",2600)})}
 function audSyncSoon(){clearTimeout(R.audS);R.audS=setTimeout(audSync,30)}
 // The clip plays only while the card timer runs, so pause / hold / settings / hidden tab stop it and it carries on from the same second.
@@ -9498,7 +9563,7 @@ function openAudio(){
   paint()}
 // Read aloud on: when the time ends while a voice is still speaking, let the sentence finish first, then reveal / go to the next card.
 function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(!timed()&&a&&a.reading&&a.reading()){fire(slot,fn,250);return}fn()},ms)}
-function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var ri=R.items[R.idx];var qq=timed()&&!R.man&&(R.audEl||(R.cardAud&&ri&&ri.c.audio));if(!qq)sfx("rev");if((cfg.tts||(ri&&ri.c.audio))&&!qq){if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text,ri)}}
+function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var ri=R.items[R.idx];var qq=timed()&&!R.man&&(R.audEl||(R.cardAud&&ri&&clipsOf(ri.c).length));if(!qq)sfx("rev");if((cfg.tts||(ri&&clipsOf(ri.c).length))&&!qq){if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text,ri)}}
 // quick scroll (about 0.1 s) used after Knew it; the browser's own smooth scroll is slow
 function fastGo(d){var feed=$("rlFeed"),j=R.idx+d;if(!feed||j<0||j>=feed.children.length)return;
   var from=feed.scrollTop,to=j*feed.clientHeight,t0=Date.now(),dur=110;
