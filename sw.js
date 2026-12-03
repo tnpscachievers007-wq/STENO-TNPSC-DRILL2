@@ -1,54 +1,44 @@
 /* Steno + TNPSC Drill — service worker (GitHub Pages)
-   - index.html / navigations: NETWORK FIRST, so a new upload shows up as soon as you are online (falls back to the saved copy offline)
-   - everything else on this site: cache first, refreshed in the background
-   The app registers "./sw.js" and reloads itself when a new worker takes over. */
-const CACHE = 'steno-drill-v2';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+   Bump VERSION on every new upload so phones and laptops pick up the new index.html. */
+const VERSION = "steno-v3-landscape-video";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./apple-touch-icon.png"];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null))))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(VERSION).then((c) =>
+    Promise.all(CORE.map((u) => c.add(u).catch(() => {})))   // a missing optional file never blocks install
+  ));
 });
 
-self.addEventListener('activate', (e) => {
+self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', (e) => {
+self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;           // never touch other sites (sync servers, fonts…)
+  if (req.method !== "GET" || !req.url.startsWith(self.location.origin)) return;
 
-  const isPage = req.mode === 'navigate' || req.destination === 'document' || url.pathname.endsWith('/index.html');
-  if (isPage) {
+  // Pages: network first (new upload shows at once), cache when offline
+  if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+      fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(VERSION).then((c) => c.put("./index.html", copy));
+        return res;
+      }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
     );
     return;
   }
 
+  // Everything else: cache first, fill cache from network
   e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req)
-        .then((res) => {
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || net;
-    })
+    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+      return res;
+    }).catch(() => hit))
   );
 });
