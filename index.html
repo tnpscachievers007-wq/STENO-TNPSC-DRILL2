@@ -9172,6 +9172,7 @@ function stopT(){
 // Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less). Minimum count is 5 letters.
 function cardMs(i){
   var its=R.items||[],n=its.length;if(!n)return 300;
+  var pl=cardPlan();if(pl&&pl[i]>0)return Math.max(150,pl[i]);
   function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(5,m?m.length:0)}   // letters and digits only (no spaces, hyphens, punctuation); a card with fewer than 5 counts as 5
   var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
   return Math.max(150,cfg.setTime*1000*wt(its[i])/sum)}
@@ -9182,6 +9183,7 @@ function arm(){
   if(timed()){
     // the set audio is loaded first, so the cards and the audio start together
     if(R.audGate&&R.audEl&&!R.audOk&&!R.audFail&&(R.audWaitN=(R.audWaitN||0)+1)<200){R.upT=setTimeout(arm,50);return}
+    if(R.cardAud&&!R.cAuReady&&(R.cardWait=(R.cardWait||0)+1)<120){R.upT=setTimeout(arm,50);return}   // measuring the clips first (the timer has not started yet)
     R.audGate=false;
     var per=cardMs(R.idx),tf=$("rlFill");
     var left;
@@ -9313,6 +9315,32 @@ function audPrep(){
   a.onerror=function(){if(R.audEl===a){R.audFail=true;toast("Could not play this audio",2800)}};
   a.src=url;try{a.load()}catch(e){}}
 
+// ---------- Natural speaking speed ----------
+// The set time is first shared by letters (min 5). Cards whose clip would need more than CA_RATE x speed borrow time from cards
+// that have more than they need, so the total stays exactly the set time. Only if even that is not enough, every clip is
+// sped up by the same (smallest possible) amount and a message suggests a longer set time.
+var CA_RATE=1.4;
+function cWt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(5,m?m.length:0)}
+function cardPlan(){
+  if(!R.cardAud||!R.cAuReady||!(cfg.setTime>0))return null;
+  var its=R.items,n=its.length,key=n+"|"+cfg.setTime;
+  if(R.plan&&R.plan.key===key)return R.plan.ms;
+  var tot=cfg.setTime*1000,sum=0,k,w=[],base=[],need=[],floor=[],S=0,D=0;
+  for(k=0;k<n;k++){w[k]=cWt(its[k]);sum+=w[k]}
+  for(k=0;k<n;k++){
+    base[k]=tot*w[k]/sum;
+    var o=its[k].c.audio&&R.cAu&&R.cAu[its[k].id],tt=o&&o.t>0?o.t:0,e=o&&o.e>0&&o.e<tt?o.e:tt;
+    need[k]=e>0?e*1000/CA_RATE+120:0;
+    floor[k]=need[k]>0?need[k]:base[k]*.5;
+    S+=Math.max(0,base[k]-floor[k]);D+=Math.max(0,need[k]-base[k])}
+  var ms=[];
+  if(D<=0)ms=base;
+  else if(D<=S){for(k=0;k<n;k++)ms[k]=need[k]>base[k]?need[k]:base[k]-Math.max(0,base[k]-floor[k])*D/S}
+  else{var sw=0,ww=[];for(k=0;k<n;k++){ww[k]=need[k]>0?need[k]:base[k]*.5;sw+=ww[k]}
+    for(k=0;k<n;k++)ms[k]=tot*ww[k]/sw;
+    var rt=CA_RATE*(sw)/tot;if(rt>1.9&&!R.caPlanWarn){R.caPlanWarn=1;toast("Set time is short for this audio: it plays about "+rt.toFixed(1)+"x faster. A longer set time sounds more natural",4200)}}
+  R.plan={key:key,ms:ms};return ms}
+
 // ---------- Per-card audio in timer mode ----------
 // Each card has its own time slot (set time shared by the letters on the card). The clip saved with the word is played at
 // the speed it needs to FINISH INSIDE that slot (never slower than normal, up to 4x), and it is cut off when the slot ends,
@@ -9321,9 +9349,9 @@ function cAudStop(){clearInterval(R.caT);var a=R.caEl;R.caEl=null;R.caIdx=-1;R.c
   if(a){try{a.onloadedmetadata=a.onended=a.onerror=null;a.pause();a.removeAttribute("src");a.load()}catch(e){}}}
 // Measure (in the background) where the real sound ends in every clip, so trailing silence is not counted when working out the speed.
 function cAudPreload(){
-  var tok=R.cAuTok=(R.cAuTok||0)+1;R.cAu={};R.caWarn={};
+  var tok=R.cAuTok=(R.cAuTok||0)+1;R.cAu={};R.caWarn={};R.cAuReady=false;R.plan=null;R.caPlanWarn=0;R.cardWait=0;
   var list=R.items.filter(function(it){return it&&it.c&&it.c.audio});
-  (function nx(k){if(k>=list.length||R.cAuTok!==tok)return;
+  (function nx(k){if(R.cAuTok!==tok)return;if(k>=list.length){R.cAuReady=true;R.plan=null;return}
     audDetect(list[k].c.audio).then(function(o){if(R.cAuTok!==tok)return;R.cAu[list[k].id]=o;nx(k+1)})})(0)}
 function cAudStart(idx){
   var it=R.items[idx],url=it&&it.c&&it.c.audio;
