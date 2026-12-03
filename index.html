@@ -8025,7 +8025,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     speak: function(t){ speak(t); },
     playClip: function(src){ playAudio(src); return true; },
     playClips: function(list){ playClips(list); return true; },   // Reels: play the clip saved with a word
-    boostEl: function(el){ attachBoost(el); },                  // Reels: same loudness setting for its own audio players
+    boostEl: function(el){ attachBoost(el); },
+    boostLevel: function(){ var b = parseFloat(state.settings.ttsBoost); return b >= 1 ? b : 3; },   // Reels video: same loudness as playback                  // Reels: same loudness setting for its own audio players
     voiceMode: function(m){ if(m === "online" || m === "offline"){ state.settings.ttsNet = m; save(); } return state.settings.ttsNet === "offline" ? "offline" : "online"; },
     // Reels mode: is a voice or audio clip still playing, and stop it.
     reading: function(){
@@ -8488,7 +8489,7 @@ function boot(){
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlEnd"><div><div style="font-size:54px">✅</div>Time over<small>Tap anywhere to see the first card</small></div></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
-  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="When the timer ends: tap through the cards (key M switches)">👆 Tap through</button><button type="button" id="rlAfR" title="When the timer ends: run the timer again">🔁 Run again</button></div>'+
+  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="When the timer ends: tap through the cards (key M switches)">👆 Tap through</button><button type="button" id="rlAfR" title="When the timer ends: run the timer again">🔁 Run again</button><button type="button" id="rlVid" title="Download the timer run as one video (card, text and audio)">🎬 Video</button></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card (or double-click / double-tap its picture or text) · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
@@ -8502,7 +8503,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=function(){afSet("tap")};$("rlAfR").onclick=function(){afSet("repeat")};
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=function(){afSet("tap")};$("rlAfR").onclick=function(){afSet("repeat")};$("rlVid").onclick=vidStart;
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -8593,7 +8594,126 @@ function boot(){
 }
 function syncUi(){document.body.classList.toggle("rl-ui-off",!cfg.ui);document.body.classList.toggle("rl-clean",!!cfg.clean);$("rlClean").textContent=cfg.clean?"👁":"🙈";$("rlMute").textContent=cfg.sfx?"🔊":"🔇";fitPad()}
 function fitPad(){var t=$("rlTop");if(t)$("rlRoot").style.setProperty("--rl-pad",Math.round(t.offsetHeight+8)+"px")}
+// ---------- 🎬 Video: the whole timer run as ONE video (card + text + audio), exactly as long as the timer ----------
+// The video is recorded in real time from a hidden canvas, so making a 1 minute video takes 1 minute. Only the card and its text
+// are drawn (no buttons, no counters). The audio of each card is the card's own clip(s), sped up to fit the card's time.
+var VID={on:false};
+function vidSilentWav(){var n=800,b=new Uint8Array(44+n*2),d=new DataView(b.buffer);function s(o,t){for(var i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))}
+  s(0,"RIFF");d.setUint32(4,36+n*2,true);s(8,"WAVEfmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,8000,true);d.setUint32(28,16000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,"data");d.setUint32(40,n*2,true);
+  var bin="";for(var i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return "data:audio/wav;base64,"+btoa(bin)}
+// MP4 first, always. Only a browser that cannot record MP4 at all (for example Firefox) falls back to WebM.
+function vidMime(){var l=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1.4D401E,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/mp4;codecs=avc1.64001F,mp4a.40.2","video/mp4;codecs=h264,aac","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  for(var i=0;i<l.length;i++){try{if(MediaRecorder.isTypeSupported(l[i]))return l[i]}catch(e){}}return ""}
+function vidFmt(ms){var s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)}
+function vidStatus(t){var e=$("vS");if(e)e.textContent=t}
+function vidUI(){
+  if(!$("vidCss")){var st=document.createElement("style");st.id="vidCss";st.textContent="#rlVidBox{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;color:#fff;font-family:inherit}#rlVidBox .vb{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%;text-align:center}#rlVidBox canvas{height:52vh;width:auto;max-width:90vw;border-radius:14px;border:1px solid #444;background:#000}#rlVidBox #vS{font-size:15px;font-weight:700;min-height:20px}#rlVidBox .vr{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#rlVidBox button{padding:11px 18px;border-radius:12px;border:0;background:#8a3dff;color:#fff;font:inherit;font-weight:800;cursor:pointer}#rlVidBox button.g{background:#3a3a4a}";document.head.appendChild(st)}
+  var o=document.createElement("div");o.id="rlVidBox";
+  o.innerHTML='<div class="vb"><b style="font-size:19px">🎬 Making your video</b><canvas id="vC"></canvas><div id="vS">Preparing…</div><div style="font-size:12px;opacity:.7">Keep this screen open · the video is as long as your timer</div><div class="vr"><button type="button" id="vD" style="display:none">⬇ Download again</button><button type="button" id="vX" class="g">Cancel</button></div></div>';
+  document.body.appendChild(o);
+  $("vX").onclick=function(){if(VID.done)vidClose();else VID.cancel=true};
+  $("vD").onclick=function(){vidSave()};
+  return $("vC")}
+function vidClose(){
+  clearInterval(VID.tm);try{if(VID.rec&&VID.rec.state!=="inactive"){VID.rec.ondataavailable=null;VID.rec.onstop=null;VID.rec.stop()}}catch(e){}
+  try{if(VID.el){VID.el.onended=null;VID.el.pause();VID.el.removeAttribute("src")}}catch(e){}
+  try{if(VID.ctx)VID.ctx.close()}catch(e){}try{if(VID.wl)VID.wl.release()}catch(e){}
+  if(VID.url){try{URL.revokeObjectURL(VID.url)}catch(e){}}
+  var o=$("rlVidBox");if(o&&o.parentNode)o.parentNode.removeChild(o);
+  var wp=VID.wasPaused;VID.on=false;VID.done=false;VID.rec=null;VID.el=null;VID.ctx=null;VID.url=null;VID.blob=null;
+  if(!wp&&R.paused&&R.run)togglePause()}
+function vidSave(){
+  if(!VID.blob)return;if(!VID.url)VID.url=URL.createObjectURL(VID.blob);
+  var a=document.createElement("a");a.href=VID.url;a.download=VID.name;document.body.appendChild(a);a.click();setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a)},500)}
+function vidWrap(g,t,maxW){var out=[],words=String(t).split(/\s+/),line="";
+  words.forEach(function(w){var test=line?line+" "+w:w;if(g.measureText(test).width<=maxW||!line)line=test;else{out.push(line);line=w}});if(line)out.push(line);return out}
+function vidFit(g,t,maxW,maxH,start){var size=start,lines;
+  for(;size>=30;size-=4){g.font="800 "+size+"px system-ui,-apple-system,'Segoe UI','Noto Sans Tamil','Noto Sans',sans-serif";lines=vidWrap(g,t,maxW);
+    var wide=lines.some(function(l){return g.measureText(l).width>maxW});if(!wide&&lines.length*size*1.28<=maxH)break}
+  return{size:size,lines:lines}}
+// one card = its picture (white rounded box) and/or its text, centred on a plain dark background. Nothing else.
+function vidDraw(cv,it){
+  var g=cv.getContext("2d"),W=cv.width,H=cv.height,c=it.c,s2w=it.dir==="s2w",front,back,parts=[],gap=46,total=0;
+  g.fillStyle="#0b0c10";g.fillRect(0,0,W,H);
+  if(c.qa){front={t:s2w?c.text:c.answer};back={t:s2w?c.answer:c.text}}
+  else if(s2w){front={img:VID.imgs[it.id]};back={t:c.text}}
+  else{front={t:c.text};back={img:VID.imgs[it.id]}}
+  [front,back].forEach(function(p){
+    if(p.img&&p.img.naturalWidth){var sc=Math.min(640/p.img.naturalWidth,500/p.img.naturalHeight,2.5),w=p.img.naturalWidth*sc,h=p.img.naturalHeight*sc;parts.push({img:p.img,w:w,h:h,bh:h+36})}
+    else if(p.t){var f=vidFit(g,p.t,640,520,92);parts.push({t:p.t,f:f,bh:f.lines.length*f.size*1.28})}});
+  parts.forEach(function(p,i){total+=p.bh+(i?gap:0)});
+  var y=(H-total)/2;
+  parts.forEach(function(p){
+    if(p.img){var bw=p.w+36,x=(W-bw)/2;g.fillStyle="#fff";g.beginPath();if(g.roundRect)g.roundRect(x,y,bw,p.bh,24);else g.rect(x,y,bw,p.bh);g.fill();g.drawImage(p.img,x+18,y+18,p.w,p.h)}
+    else{g.fillStyle="#fff";g.textAlign="center";g.textBaseline="top";g.font="800 "+p.f.size+"px system-ui,-apple-system,'Segoe UI','Noto Sans Tamil','Noto Sans',sans-serif";
+      p.f.lines.forEach(function(l,k){g.fillText(l,W/2,y+k*p.f.size*1.28)})}
+    y+=p.bh+gap})}
+function vidStart(){
+  if(VID.on)return;
+  if(!R.run||!R.items||!R.items.length){toast("Start a set first",1800);return}
+  if(!timed()){toast("Turn the timer ON first: the video is exactly as long as the timer",2800);return}
+  if(typeof MediaRecorder==="undefined"||!HTMLCanvasElement.prototype.captureStream){toast("This browser cannot record video. Please use Chrome, Edge or Safari",3600);return}
+  VID.on=true;VID.cancel=false;VID.done=false;VID.wasPaused=!!R.paused;if(!R.paused)togglePause();   // the live card timer and sound stop while the video is made
+  var cv=vidUI();
+  // audio path (made right now, inside the tap, so the browser allows sound): one player -> loudness -> the video's sound track
+  var AC=window.AudioContext||window.webkitAudioContext,ctx=null,el=new Audio(),dest=null;
+  try{ctx=new AC();dest=ctx.createMediaStreamDestination();var node=ctx.createMediaElementSource(el),gn=ctx.createGain(),cp=ctx.createDynamicsCompressor(),bl=3;
+    try{bl=A().boostLevel()||3}catch(e){}
+    gn.gain.value=bl;cp.threshold.value=-12;cp.knee.value=20;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.25;node.connect(gn);gn.connect(cp);cp.connect(dest);
+    if(ctx.state==="suspended")ctx.resume();el.src=vidSilentWav();var pp=el.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){ctx=null;dest=null}
+  try{el.preservesPitch=true;el.mozPreservesPitch=true;el.webkitPreservesPitch=true}catch(e){}
+  VID.ctx=ctx;VID.el=el;
+  try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){VID.wl=w}).catch(function(){})}catch(e){}
+  vidRun(cv,dest).catch(function(e){console.warn(e);vidStatus("Video could not be made: "+(e&&e.message?e.message:e));VID.done=true;$("vX").textContent="Close"})}
+async function vidRun(cv,dest){
+  var W=720,H=1280,T=Math.round(cfg.setTime*1000),items=R.items.slice(),n=items.length;cv.width=W;cv.height=H;
+  var off=document.createElement("canvas");off.width=W;off.height=H;
+  // 1 · wait until the clip lengths are known, then measure them (used for the speed of each card)
+  vidStatus("Preparing audio…");
+  var w8=0;while(R.cardAud&&!R.cAuReady&&w8++<200&&!VID.cancel)await new Promise(function(r){setTimeout(r,100)});
+  var eff=[];
+  for(var i=0;i<n;i++){var cl=clipsOf(items[i].c),arr=R.cAu&&R.cAu[items[i].id]||[],e=[];
+    for(var j=0;j<cl.length;j++){var o=arr[j];if(!o){try{o=await audDetect(cl[j])}catch(x){o=null}}e.push(effOf(o,0))}
+    eff.push(e);if(VID.cancel)return vidClose()}
+  // 2 · pictures
+  vidStatus("Preparing cards…");VID.imgs={};
+  for(i=0;i<n;i++){var c=items[i].c;if(c.image&&!VID.imgs[items[i].id]){var im=new Image();im.src=c.image;try{await im.decode()}catch(x){}VID.imgs[items[i].id]=im}}
+  // 3 · each card's slot: the same shares as the live timer, stretched so the video is EXACTLY the timer length
+  var ms=[],sum=0;for(i=0;i<n;i++){ms[i]=Math.max(150,cardMs(i));sum+=ms[i]}
+  var st=[],acc=0;for(i=0;i<n;i++){st[i]=acc;acc+=ms[i]*T/sum}st[n]=T;
+  // 4 · recorder
+  var cs=cv.captureStream(30),tracks=cs.getVideoTracks();if(dest&&dest.stream)tracks=tracks.concat(dest.stream.getAudioTracks());
+  var mime=vidMime(),rec;if(mime.indexOf("mp4")<0){toast("This browser cannot save MP4, so the video will be WebM. Use Chrome, Edge or Safari for MP4",4800)}try{rec=new MediaRecorder(new MediaStream(tracks),mime?{mimeType:mime,videoBitsPerSecond:3000000,audioBitsPerSecond:128000}:{})}catch(x){rec=new MediaRecorder(new MediaStream(tracks))}
+  VID.rec=rec;var chunks=[],el=VID.el,cur=-1,k=0,rate=1,list=[],slotEnd=0,playing=false;
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+  var stopped=new Promise(function(r){rec.onstop=r});
+  function nextClip(){if(k+1<list.length&&performance.now()-t0<slotEnd){k++;playClip()}else{playing=false;try{el.pause()}catch(e){}}}
+  function playClip(){playing=true;el.onended=nextClip;el.src=list[k];el.defaultPlaybackRate=rate;el.playbackRate=rate;try{el.preservesPitch=true}catch(e){}var p=el.play();if(p&&p.catch)p.catch(function(){})}
+  function cardAudio(i){try{el.pause()}catch(e){}playing=false;el.onended=null;list=clipsOf(items[i].c);if(!list.length||!dest)return;
+    var sumE=0;eff[i].forEach(function(x){sumE+=x});var slot=(st[i+1]-st[i])/1000;rate=sumE>0?Math.min(4,Math.max(1,sumE/Math.max(.15,slot-.12))):1;k=0;slotEnd=st[i+1];playClip()}
+  vidDraw(off,items[0]);cv.getContext("2d").drawImage(off,0,0);
+  vidStatus("Recording…");var t0=0;
+  rec.start(1000);t0=performance.now();
+  VID.tm=setInterval(function(){
+    var t=performance.now()-t0;
+    if(VID.cancel){clearInterval(VID.tm);return vidClose()}
+    if(t>=T){clearInterval(VID.tm);try{el.pause()}catch(e){}try{rec.stop()}catch(e){}return}
+    var i=Math.max(0,cur);while(i<n-1&&t>=st[i+1])i++;
+    if(i!==cur){cur=i;vidDraw(off,items[i]);cardAudio(i)}
+    // stop a clip where its real sound ends (no trailing silence) so the next one follows straight away
+    if(playing&&eff[cur][k]>0&&el.currentTime>=eff[cur][k]-.03)nextClip();
+    cv.getContext("2d").drawImage(off,0,0);
+    vidStatus("🔴 Recording "+vidFmt(t)+" / "+vidFmt(T)+" · card "+(cur+1)+" of "+n)},30);
+  await stopped;
+  if(!VID.on||VID.cancel)return;
+  VID.blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
+  var ext=VID.blob.type.indexOf("mp4")>-1?"mp4":"webm";   // the file name always matches what was really recorded
+  VID.name="steno-set-"+((R.si||0)+1)+"-"+vidFmt(T).replace(":","m")+"s."+ext;VID.done=true;
+  vidStatus("✅ Video ready · "+vidFmt(T)+" · "+(VID.blob.size/1048576).toFixed(1)+" MB · saved as "+VID.name);
+  $("vD").style.display="";$("vX").textContent="Close";vidSave()}
+
 function onKey(e){
+  if(VID.on){if(e.key==="Escape"){if(VID.done)vidClose();else VID.cancel=true}e.stopImmediatePropagation();e.preventDefault();return}
   if(SPL.on){spKey(e);e.stopImmediatePropagation();return}
   if(!R.open)return;
   if(A().cropOpen&&A().cropOpen())return;
