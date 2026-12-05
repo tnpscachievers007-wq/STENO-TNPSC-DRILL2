@@ -4143,6 +4143,102 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     ptUndo.old.forEach(function(o){ state.words.forEach(function(w){ if(w.id === o.id){ w.text = o.t; if(o.a !== undefined) w.answer = o.a; } }); });
     ptUndo = null; amDone("Punctuation restored.");
   }
+  // ================= Merge two cards, then reorder / delete the merged parts =================
+  // w.merge keeps the original pieces (t text, a answer, i images, s audios). The card itself holds the joined result,
+  // so Trainer, Game, Reels and video use it like any other card.
+  var mgPick = null, mgOpen = {}, mgUndo = null, mgBusy = false;
+  function mgAudios(w){ return [w.audio].concat(w.audioMore || []).filter(Boolean); }
+  function mgLanes(w){
+    var m = w.merge || {};
+    function lane(key, now, mark, single){ return (m[key] && (m["k" + key] || "") === (now || "")) ? m[key].slice() : single; }
+    return { t: lane("t", w.text, 0, w.text ? [w.text] : []), a: lane("a", w.answer, 0, w.answer ? [w.answer] : []),
+             i: lane("i", w.image, 0, w.image ? [w.image] : []), s: lane("s", w.audio, 0, mgAudios(w)) };
+  }
+  function mgImage(list){
+    if(list.length < 2) return Promise.resolve(list[0] || null);
+    return Promise.all(list.map(function(src){ return new Promise(function(res, rej){ var im = new Image(); if(!/^data:/.test(src)) im.crossOrigin = "anonymous"; im.onload = function(){ res(im); }; im.onerror = function(){ rej(new Error("A picture could not be read.")); }; im.src = src; }); })).then(function(ims){
+      var H = Math.min(420, Math.max.apply(null, ims.map(function(m){ return m.naturalHeight || 200; }))), gap = 16;
+      var ws = ims.map(function(m){ return Math.max(1, Math.round((m.naturalWidth || 200) * H / (m.naturalHeight || 200))); });
+      var total = ws.reduce(function(a, b){ return a + b; }, gap * (ims.length - 1)), k = Math.min(1, 1600 / total);
+      var c = document.createElement("canvas"); c.width = Math.round(total * k); c.height = Math.max(1, Math.round(H * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      var x = 0; ims.forEach(function(m, n){ g.drawImage(m, x * k, 0, ws[n] * k, H * k); x += ws[n] + gap; });
+      return c.toDataURL("image/jpeg", 0.85);
+    });
+  }
+  function mgSound(list){
+    if(list.length < 2) return Promise.resolve(list[0] || null);
+    var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    function done(){ try{ ctx.close(); }catch(e){} }
+    return Promise.all(list.map(function(u){ return fetch(u).then(function(r){ return r.arrayBuffer(); }).then(function(ab){ return new Promise(function(res, rej){ ctx.decodeAudioData(ab, res, function(){ rej(new Error("An audio could not be read.")); }); }); }); })).then(function(bufs){
+      var sr = ctx.sampleRate, gap = Math.round(sr * 0.12), len = bufs.reduce(function(n, b){ return n + b.length; }, gap * (bufs.length - 1));
+      var out = ctx.createBuffer(1, len, sr), d = out.getChannelData(0), at = 0;
+      bufs.forEach(function(b){ for(var c = 0; c < b.numberOfChannels; c++){ var s = b.getChannelData(c); for(var i = 0; i < b.length; i++) d[at + i] += s[i] / b.numberOfChannels; } at += b.length + gap; });
+      return fileToDataURL(asWav(out, 0, len));
+    }).then(function(u){ done(); return u; }, function(e){ done(); throw e; });
+  }
+  function mgBuild(L, qa){
+    return Promise.all([mgImage(L.i), mgSound(L.s)]).then(function(r){
+      var text = L.t.join(" "), ans = L.a.join(" ");
+      var v = { text: text, image: r[0], audio: r[1], merge: { t: L.t, a: L.a, i: L.i, s: L.s, kt: text, ka: qa ? ans : "", ki: r[0] || "", ks: r[1] || "" } };
+      if(qa) v.answer = ans;
+      return v;
+    });
+  }
+  function mgSnap(){ mgUndo = { file: state.activeFileId, words: state.words.map(function(w){ return Object.assign({}, w); }) }; }
+  function mgApply(w, v){ w.text = v.text; w.image = v.image; w.audio = v.audio; delete w.audioMore; if(v.answer !== undefined) w.answer = v.answer; w.merge = v.merge; clearMasteryFor(w.id); }
+  function mgRun(w, L, after){
+    if(mgBusy) return; mgBusy = true; var fid = state.activeFileId; amSay("Working…");
+    mgBuild(L, isQA(w)).then(function(v){
+      if(fid !== state.activeFileId || state.words.indexOf(w) < 0){ amSay("The file changed. Nothing was merged."); return; }
+      mgSnap(); mgApply(w, v); after();
+    }).catch(function(e){ console.warn(e); amSay(e.message || "Could not merge."); }).then(function(){ mgBusy = false; });
+  }
+  function mgMerge(first, second){
+    var A = mgLanes(first), B = mgLanes(second);
+    if(isQA(second) && !isQA(first)) first.answer = "";
+    mgRun(first, { t: A.t.concat(B.t), a: A.a.concat(B.a), i: A.i.concat(B.i), s: A.s.concat(B.s) }, function(){
+      var k = state.words.indexOf(second); if(k > -1) state.words.splice(k, 1);
+      mgOpen[first.id] = true; mgPick = null; amDone("✅ Cards merged. Use the Parts box to reorder or delete.");
+    });
+  }
+  function mgBack(){
+    if(!mgUndo || mgUndo.file !== state.activeFileId){ amSay("No merge change to undo in this file."); return; }
+    state.words.length = 0; Array.prototype.push.apply(state.words, mgUndo.words); mgUndo = null; mgPick = null; amDone("Last merge change undone.");
+  }
+  function mgButton(label, title, fn, off){ var x = document.createElement("button"); x.type = "button"; x.className = "btn secondary small"; x.textContent = label; x.title = title || ""; x.disabled = !!off; x.addEventListener("click", fn); return x; }
+  function mgRow(row, w){
+    var picked = mgPick && state.words.indexOf(mgPick) > -1 ? mgPick : null;
+    var box = document.createElement("span"); box.className = "am-cell";
+    box.appendChild(mgButton(!picked ? "🔗 Merge" : (picked === w ? "✖ Cancel merge" : "🔗 Merge with this"), "Tap Merge on the first card, then on the second card", function(){
+      if(!picked){ mgPick = w; renderLibrary(); amSay("Now tap “Merge with this” on the second card."); }
+      else if(picked === w){ mgPick = null; renderLibrary(); amSay(""); }
+      else mgMerge(picked, w);
+    }));
+    if(w.merge) box.appendChild(mgButton(mgOpen[w.id] ? "🧩 Hide parts" : "🧩 Parts", "Reorder or delete the merged text, pictures and audio", function(){ mgOpen[w.id] = !mgOpen[w.id]; renderLibrary(); }));
+    row.appendChild(box);
+    if(!w.merge || !mgOpen[w.id]) return;
+    var L = mgLanes(w), panel = document.createElement("div"); panel.className = "mg-panel";
+    [["t", isQA(w) ? "Question" : "Text"], ["a", "Answer"], ["i", "Pictures"], ["s", "Audio"]].forEach(function(def){
+      var key = def[0], items = L[key]; if(!items.length) return;
+      var lane = document.createElement("div"); lane.className = "mg-lane";
+      var name = document.createElement("b"); name.textContent = def[1]; lane.appendChild(name);
+      items.forEach(function(val, n){
+        var chip = document.createElement("div"); chip.className = "mg-chip";
+        if(key === "i"){ var im = document.createElement("img"); im.src = val; im.alt = "picture " + (n + 1); chip.appendChild(im); }
+        else if(key === "s") chip.appendChild(mgButton("▶ Audio " + (n + 1), "Play", function(){ playAudio(val); }));
+        else { var s = document.createElement("span"); s.textContent = val; chip.appendChild(s); }
+        function change(fn){ var N = mgLanes(w); fn(N[key]); mgRun(w, N, function(){ amDone("Card updated."); }); }
+        function swap(d){ change(function(a){ var t = a[n]; a[n] = a[n + d]; a[n + d] = t; }); }
+        chip.appendChild(mgButton("←", "Move earlier", function(){ swap(-1); }, n === 0));
+        chip.appendChild(mgButton("→", "Move later", function(){ swap(1); }, n === items.length - 1));
+        chip.appendChild(mgButton("✕", "Delete this part", function(){ change(function(a){ a.splice(n, 1); }); }));
+        lane.appendChild(chip);
+      });
+      panel.appendChild(lane);
+    });
+    row.appendChild(panel);
+  }
   function amCell(w, i){
     var box = document.createElement("span"); box.className = "am-cell";
     function b(label, title, fn, off){ var x = document.createElement("button"); x.type = "button"; x.className = "btn secondary small"; x.textContent = label; x.title = title; x.disabled = !!off; x.addEventListener("click", fn); box.appendChild(x); return x; }
@@ -4238,6 +4334,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var wrap = document.getElementById("editorWrap"); if(!wrap || document.getElementById("asBox")) return;
     var st = document.createElement("style");
     st.textContent = "#asBox{border:2px dashed var(--accent);border-radius:14px;padding:12px;margin:10px 0}#asBox.am-over,.word-row.am-over{outline:3px solid var(--accent)}#asBox label{display:inline-flex;gap:4px;align-items:center;font-size:12.5px;margin:4px 8px 0 0}#asBox input[type=number]{width:68px}.am-cell{display:inline-flex;gap:4px;flex-wrap:wrap}#asEdRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}";
+    st.textContent += ".word-row{flex-wrap:wrap}.mg-panel{order:9;flex:0 0 100%;border:1px dashed var(--accent);border-radius:12px;padding:8px;margin-top:6px}.mg-lane{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.mg-lane>b{width:70px;font-size:12px}.mg-chip{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:5px;max-width:100%}.mg-chip img{height:56px;max-width:140px;object-fit:contain;background:#fff}";
     document.head.appendChild(st);
     var box = document.createElement("div"); box.id = "asBox";
     box.innerHTML = '<b>✂️ Split long audio into card audios</b><div class="status-text">Drag &amp; drop one recording here. It is cut at the pauses, silence is removed, and the clips go onto the cards in order.</div>'
@@ -4265,7 +4362,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var l = Array.prototype.slice.call(e.dataTransfer.files).filter(asIsAudio); if(!l.length) return;
       e.preventDefault(); e.stopPropagation(); asImport(l);
     }, true);
-    var extra = [["\uD83D\uDDD1 Delete all audio", amDeleteAll], ["\u232B Remove punctuation", ptRun], ["\u21B6 Undo punctuation", ptBack]];
+    var extra = [["\uD83D\uDDD1 Delete all audio", amDeleteAll], ["\u232B Remove punctuation", ptRun], ["\u21B6 Undo punctuation", ptBack], ["\u21B6 Undo merge", mgBack]];
     [document.getElementById("asUndo").parentNode, ed].forEach(function(host){
       var before = host === ed ? document.getElementById("asStatusEd") : null;
       extra.forEach(function(x){ var bt = document.createElement("button"); bt.type = "button"; bt.className = "btn secondary small"; bt.style.margin = "2px"; bt.textContent = x[0];
@@ -4529,6 +4626,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       });
       row.appendChild(repAudio);
       row.appendChild(amCell(w, i));
+      mgRow(row, w);
       amRowDrop(row, i);
 
       var delBtn = document.createElement("button");
@@ -5070,6 +5168,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
           audio: (w && w.audio) || null
         };
         if(isq) nw.answer = ansT;
+        if(w && w.merge) nw.merge = w.merge;
+        if(w && w.audioMore) nw.audioMore = w.audioMore;
         newWords.push(nw);
         idxMap[oi] = newWords.length - 1;
         if(w && w.image) addedImages++;
