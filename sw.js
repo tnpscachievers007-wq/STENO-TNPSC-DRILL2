@@ -1,44 +1,24 @@
-/* Steno + TNPSC Drill — service worker (GitHub Pages)
-   Bump VERSION on every new upload so phones and laptops pick up the new index.html. */
-const VERSION = "steno-v3-landscape-video";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./apple-touch-icon.png"];
-
-self.addEventListener("install", (e) => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(VERSION).then((c) =>
-    Promise.all(CORE.map((u) => c.add(u).catch(() => {})))   // a missing optional file never blocks install
-  ));
+// Steno + TNPSC Drill service worker: newest upload when online, saved copy when offline
+var CACHE="steno-drill-videosound-v4";
+var CORE=["./","./index.html"];
+var EXTRA=["./manifest.webmanifest","./icon-192.png","./apple-touch-icon.png"];
+self.addEventListener("install",function(e){
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.addAll(CORE).then(function(){return Promise.all(EXTRA.map(function(u){return c.add(u).catch(function(){})}))});
+  }).then(function(){return self.skipWaiting()}));
 });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate",function(e){
+  e.waitUntil(caches.keys().then(function(k){
+    return Promise.all(k.filter(function(n){return n.indexOf("steno")===0&&n!==CACHE}).map(function(n){return caches.delete(n)}));
+  }).then(function(){return self.clients.claim()}));
 });
-
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET" || !req.url.startsWith(self.location.origin)) return;
-
-  // Pages: network first (new upload shows at once), cache when offline
-  if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put("./index.html", copy));
-        return res;
-      }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
-    );
-    return;
-  }
-
-  // Everything else: cache first, fill cache from network
-  e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => hit))
-  );
+self.addEventListener("fetch",function(e){
+  var r=e.request;
+  if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
+  e.respondWith(fetch(r,{cache:"no-cache"}).then(function(res){
+    if(res&&res.status===200){var copy=res.clone();caches.open(CACHE).then(function(c){c.put(r,copy)})}
+    return res;
+  }).catch(function(){
+    return caches.match(r,{ignoreSearch:true}).then(function(m){return m||(r.mode==="navigate"?caches.match("./index.html"):Response.error())});
+  }));
 });
