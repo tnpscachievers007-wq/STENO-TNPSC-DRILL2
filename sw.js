@@ -1,5 +1,5 @@
 // Steno + TNPSC Drill service worker: newest upload when online, saved copy when offline
-var CACHE="steno-drill-merge-v5";
+var CACHE="steno-drill-names-v6";
 var CORE=["./","./index.html"];
 var EXTRA=["./manifest.webmanifest","./icon-192.png","./apple-touch-icon.png"];
 self.addEventListener("install",function(e){

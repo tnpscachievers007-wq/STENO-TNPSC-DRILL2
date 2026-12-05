@@ -8809,7 +8809,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=function(){afSet("tap")};$("rlAfR").onclick=function(){afSet("repeat")};$("rlVid").onclick=vidStart;$("rlVidAll").onclick=vidAll;
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=function(){afSet("tap")};$("rlAfR").onclick=function(){afSet("repeat")};$("rlVid").onclick=function(){vidAskName(vidStart)};$("rlVidAll").onclick=function(){vidAskName(vidAll)};
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -9041,6 +9041,26 @@ function vidPlay(ctx,input,buf){
 function vidStarted(r){r.start(1000);return Promise.resolve()}
 
 // ---------- the single-set video ----------
+// ask for the download name first; files are saved as NAME-SET-1, NAME-SET-2 … and NAME-ALL-SET
+function vidAskName(go){
+  if(VID.on||$("vnBox"))return;
+  if(!R.run||!R.fl||!R.fl[R.fi]){toast("Start a set first",1800);return}
+  var was=!!R.paused;if(!was)togglePause();
+  var last="";try{last=localStorage.getItem("stenoVidName")||""}catch(e){}
+  if(!last){var f=A().files().filter(function(x){return x.id===R.fl[R.fi]})[0];last=(f&&f.name)||"STENO"}
+  var d=document.createElement("div");d.id="vnBox";d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML='<form style="background:#fff;color:#111;border-radius:16px;padding:18px;width:min(420px,100%);box-sizing:border-box"><b>Name for the download</b><input id="vnIn" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:11px;font-size:17px;text-transform:uppercase;border:2px solid #888;border-radius:10px;color:#111;background:#fff"><div id="vnEg" style="font-size:12.5px;color:#555;word-break:break-all"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="vnNo" style="padding:10px 16px;border-radius:10px;border:1px solid #999;background:#eee;color:#111">Cancel</button><button type="submit" style="padding:10px 18px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700">Download</button></div></form>';
+  ($("rlVid").closest("#reels")||document.fullscreenElement||document.body).appendChild(d);
+  var inp=$("vnIn");inp.value=last.toUpperCase();
+  function clean(){return inp.value.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().replace(/^[.\-]+|[.\-]+$/g,"").toUpperCase()||"STENO"}
+  function eg(){$("vnEg").textContent="Saved as: "+clean()+(go===vidAll?"-SET-1, -SET-2 … and "+clean()+"-ALL-SET":"-SET-"+((R.si||0)+1))}
+  function close(){d.remove();if(!was&&R.paused)togglePause()}
+  inp.oninput=eg;eg();
+  ["keydown","keyup","keypress","pointerdown","click","touchstart"].forEach(function(t){d.addEventListener(t,function(e){e.stopPropagation()})});
+  $("vnNo").onclick=close;
+  d.querySelector("form").onsubmit=function(e){e.preventDefault();VID.base=clean();try{localStorage.setItem("stenoVidName",VID.base)}catch(x){}close();go()};
+  inp.focus();inp.select();
+}
 function vidStart(){
   if(VID.on)return;
   if(!R.run||!R.items||!R.items.length){toast("Start a set first",1800);return}
@@ -9098,7 +9118,7 @@ async function vidRun(cv,gr){
   if(!VID.on||VID.cancel)return;
   VID.blob=new Blob(chunks,{type:(mime||"video/webm").split(";")[0]});
   var ext=VID.blob.type.indexOf("mp4")>-1?"mp4":"webm";   // the file name always matches what was really recorded
-  VID.name="steno-set-"+((R.si||0)+1)+"-"+vidFmt(T).replace(":","m")+"s."+ext;VID.done=true;
+  VID.name=(VID.base||"STENO")+"-SET-"+((R.si||0)+1)+"."+ext;VID.done=true;
   vidStatus("✅ Video ready · "+vidFmt(T)+" · "+(VID.blob.size/1048576).toFixed(1)+" MB · saved as "+VID.name);
   $("vD").style.display="";$("vX").textContent="Close";vidSave()}
 
@@ -9151,7 +9171,7 @@ async function vidAll(){
     function mkRec(){var r;try{r=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}:{})}catch(x){r=new MediaRecorder(stream)}
       var ch=[];r.ondataavailable=function(e){if(e.data&&e.data.size)ch.push(e.data)};
       r.done=new Promise(function(res){r.onstop=function(){var b=new Blob(ch,{type:(r.mimeType||mime||"video/webm").split(";")[0]});ch=[];res(b)}});return r}
-    function mkFile(b,tag){return {blob:b,url:URL.createObjectURL(b),name:base+"-"+tag+"."+(b.type.indexOf("mp4")>-1?"mp4":"webm")}}
+    function mkFile(b,tag){return {blob:b,url:URL.createObjectURL(b),name:(VID.base||base.toUpperCase())+"-"+tag+"."+(b.type.indexOf("mp4")>-1?"mp4":"webm")}}
     for(s=0;s<list.length;s++){
       var S=list[s],items=S.items,N=items.length,cur=0,st=S.st,snd=null;
       if(ctx&&gr){vidStatus("Building the sound of set "+(s+1)+" of "+list.length+"…");snd=await vidTrack(ctx,items,st,T,S.setUrl)}
@@ -9172,11 +9192,11 @@ async function vidAll(){
       try{VID.src&&VID.src.stop()}catch(e){}
       if(VID.cancel)return bail();
       all.pause();one.stop();
-      var f=mkFile(await one.done,"set-"+("00"+(S.si+1)).slice(-3));files.push(f);save(f);one=null;
+      var f=mkFile(await one.done,"SET-"+(S.si+1));files.push(f);save(f);one=null;
     }
     vidStatus("Joining the combined video…");
     all.resume();all.stop();
-    var cf=mkFile(await all.done,"ALL-SETS-combined");files.push(cf);await wait(800);if(!VID.on)return;save(cf);
+    var cf=mkFile(await all.done,"ALL-SET");files.push(cf);await wait(800);if(!VID.on)return;save(cf);
     VID.done=true;VID.files=files;
     vidStatus("✅ Done · "+list.length+" set videos + 1 combined ("+(cf.blob.size/1048576).toFixed(1)+" MB)");
     var d=$("vD");d.style.display="";d.textContent="⬇ Download all again";
@@ -9187,6 +9207,7 @@ async function vidAll(){
 }
 
 function onKey(e){
+  if($("vnBox"))return;
   if(VID.on){if(e.key==="Escape"){if(VID.done)vidClose();else VID.cancel=true}e.stopImmediatePropagation();e.preventDefault();return}
   if(SPL.on){spKey(e);e.stopImmediatePropagation();return}
   if(!R.open)return;
