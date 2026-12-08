@@ -1,24 +1,39 @@
-// Steno + TNPSC Drill service worker: newest upload when online, saved copy when offline
-var CACHE="steno-drill-names-v6";
-var CORE=["./","./index.html"];
-var EXTRA=["./manifest.webmanifest","./icon-192.png","./apple-touch-icon.png"];
-self.addEventListener("install",function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.addAll(CORE).then(function(){return Promise.all(EXTRA.map(function(u){return c.add(u).catch(function(){})}))});
-  }).then(function(){return self.skipWaiting()}));
+// Steno + TNPSC Drill service worker. Network first, so a new upload shows up; saved copy is used when offline.
+var CACHE = "steno-drill-2026-12-08-1";
+
+self.addEventListener("install", function (e) {
+  e.waitUntil(
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(["./", "./index.html", "./manifest.webmanifest"].map(function (u) {
+        return c.add(new Request(u, { cache: "reload" })).catch(function () {});
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
 });
-self.addEventListener("activate",function(e){
-  e.waitUntil(caches.keys().then(function(k){
-    return Promise.all(k.filter(function(n){return n.indexOf("steno")===0&&n!==CACHE}).map(function(n){return caches.delete(n)}));
-  }).then(function(){return self.clients.claim()}));
+
+self.addEventListener("activate", function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf("steno") === 0 && k !== CACHE; })
+        .map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
+  );
 });
-self.addEventListener("fetch",function(e){
-  var r=e.request;
-  if(r.method!=="GET"||new URL(r.url).origin!==location.origin)return;
-  e.respondWith(fetch(r,{cache:"no-cache"}).then(function(res){
-    if(res&&res.status===200){var copy=res.clone();caches.open(CACHE).then(function(c){c.put(r,copy)})}
-    return res;
-  }).catch(function(){
-    return caches.match(r,{ignoreSearch:true}).then(function(m){return m||(r.mode==="navigate"?caches.match("./index.html"):Response.error())});
-  }));
+
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(req, { cache: "no-cache" }).then(function (res) {
+      if (res && res.status === 200) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        return hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
+      });
+    })
+  );
 });
