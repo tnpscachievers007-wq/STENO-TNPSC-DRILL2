@@ -8582,7 +8582,7 @@ function cleanCfg(){
   cfg.target=Math.max(1,Math.round(+cfg.target)||10000);cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;
   cfg.rev=Math.max(1,Math.round(+cfg.rev)||2);cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);cfg.missDef=Math.min(9999,Math.max(1,Math.round(+cfg.missDef)||3));cfg.missDefOn=cfg.missDefOn!==false;if(cfg.orient!=="portrait"&&cfg.orient!=="landscape")cfg.orient="auto";cfg.r3On=cfg.r3On!==false;cfg.miss3=Math.min(9999,Math.max(1,Math.round(+cfg.miss3)||8));cfg.missW=Math.min(9999,Math.max(1,Math.round(+cfg.missW)||cfg.miss));cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);
   cfg.txt=Math.min(250,Math.max(40,Math.round(+cfg.txt)||100));cfg.img=Math.min(250,Math.max(20,Math.round(+cfg.img)||100));cfg.dimg=Math.min(400,Math.max(20,Math.round(+cfg.dimg)||100));cfg.rimg=Math.min(400,Math.max(20,Math.round(+cfg.rimg)||100));
-  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false;cfg.setTime=Math.max(0,Math.round(+cfg.setTime)||0);cfg.setRepeat=cfg.setRepeat!==false;cfg.setTimeLast=Math.max(0,Math.round(+cfg.setTimeLast)||0);cfg.afterSet=(cfg.afterSet==="repeat"||cfg.afterSet==="next")?cfg.afterSet:"tap"}
+  cfg.autoScroll=cfg.autoScroll!==false;cfg.tts=!!cfg.tts;cfg.sfx=cfg.sfx!==false;cfg.ui=cfg.ui!==false;cfg.clean=!!cfg.clean;cfg.manual=cfg.manual!==false;cfg.setTime=Math.max(0,Math.round(+cfg.setTime)||0);cfg.setRepeat=cfg.setRepeat!==false;cfg.setTimeLast=Math.max(0,Math.round(+cfg.setTimeLast)||0);cfg.afterSet=(cfg.afterSet==="repeat"||cfg.afterSet==="next")?cfg.afterSet:"repeat"}
 function T(){return R.run?R.target:cfg.target}
 window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,sheet:sheetOn()}};
 // Knew-it counts are the same object Game mode uses
@@ -8595,7 +8595,7 @@ function pullGame(){var o=lj("stenoGameCfg2",null);if(!o||typeof o!=="object")re
 function pushGame(){var o=lj("stenoGameCfg2",null);if(!o||typeof o!=="object")o={};
   SHARED.forEach(function(k){o[k]=cfg[k]});o.file=cfg.file;o.mode=cfg.dir==="w2s"?1:0;o.v=3;o.d2=1;o.d3=1;sj("stenoGameCfg2",o)}
 // every setting is saved the moment it changes
-function saveCfg(){cleanCfg();if(cfg.afterSet==="repeat")cfg.afterSet="tap";sj("stenoReelsCfg2",cfg);pushGame()}
+function saveCfg(){cleanCfg();sj("stenoReelsCfg2",cfg);pushGame()}
 cleanCfg();
 function css(){return '\
 #reelsModeBtn{display:none;position:fixed;left:0;right:0;margin:0 auto;bottom:calc(var(--tabbar-h,60px) + var(--safe-bottom,0px) + 136px);z-index:25;width:calc(100% - 28px);max-width:612px;height:56px;align-items:center;justify-content:center;gap:10px;font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.04em;color:#fff;background:linear-gradient(110deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);background-size:280% 100%;animation:rlShine 6s linear infinite;border:none;border-radius:18px;cursor:pointer;-webkit-tap-highlight-color:transparent}\
@@ -8659,6 +8659,7 @@ function css2(){return [
 'body.rl-clean #rlOrd,body.rl-clean #rlMissQ,body.rl-clean #rlDone,body.rl-clean #rlUi{display:none!important}body.rl-clean #rlRot,body.rl-clean #rlCfg,body.rl-clean #rlFs{display:inline-block!important}',
 '#rlEnd{display:none;position:absolute;inset:0;z-index:4;background:#0b0b14;color:#fff;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900;padding:var(--rl-pad,24px) 16px 8px}#rlEnd.on{display:flex}#rlEnd small{display:block;margin-top:10px;font-size:16px;font-weight:600;opacity:.75}',
 '#rlTime{display:none;position:absolute;right:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:8;padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.8);border:2px solid #3dffa0;color:#fff;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;pointer-events:none;text-align:right}#rlTime.on{display:block}#rlTime small{display:block;font-size:11px;opacity:.75}#rlEnd b{display:block;font-size:52px;color:#3dffa0;margin-top:4px}#rlEnd div div{font-size:34px!important}#rlPaused.on::after{content:"⏸ Paused · double-click to resume";margin:auto;padding:10px 18px;border-radius:20px;background:rgba(0,0,0,.8);color:#fff;font-weight:900}',
+'.rl-s.trk .rl-media{outline:4px solid #3dffa0;outline-offset:10px;border-radius:18px}',
 '#rlPaused{display:none;position:absolute;inset:0;z-index:5;background:transparent;pointer-events:none}#rlPaused.on{display:flex}',
 '.rl-pop{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:42px;font-weight:900;color:#3dffa0;z-index:8;pointer-events:none;animation:rlUp .9s ease-out forwards}.rl-pop.bad{color:#ff5470}',
 '@keyframes rlUp{to{opacity:0;transform:translate(-50%,-70px)}}',
@@ -8679,7 +8680,7 @@ function css2(){return [
 '.rl-dwords{max-width:560px;font-size:20px;font-weight:700;line-height:1.7;margin-top:8px;opacity:.95}.rl-dwords span{opacity:.55}.rl-dwords span.r{opacity:1;color:#3dffa0}.rl-dwords span{cursor:pointer;padding:2px 4px;border-radius:8px}.rl-dwords span.s{background:#8a3dff;color:#fff;opacity:1}',
 '.rl-dstroke{background:#fff;color:#111;border-radius:18px;padding:10px 14px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 10px 40px #0008}.rl-dstroke img{width:100%;height:calc(var(--rl-img,100)*.4vh);height:calc(var(--rl-img,100)*.4dvh);object-fit:contain}.rl-dstroke b{font-size:22px}.rl-dnow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}.rl-dnow .rl-dstroke{flex:1 1 320px;max-width:min(96vw,1600px);padding:8px 10px}.rl-dnow .rl-dstroke img{height:calc(var(--rl-img,100)*.5vh);height:calc(var(--rl-img,100)*.5dvh)}.rl-dnow:has(.rl-dstroke+.rl-dstroke) .rl-dstroke img{height:calc(var(--rl-img,100)*.36vh);height:calc(var(--rl-img,100)*.36dvh)}#rlDictRow button{flex:none}',
 '#rlDict{overflow:hidden}.rl-dbody{flex:1 1 0;min-height:0;width:100%;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:flex-start;gap:10px}#rlDRevBox{display:none;flex-direction:column;align-items:flex-start;gap:10px;width:max-content;min-width:100%;box-sizing:border-box;padding-top:10px}#rlDRevBox>*{margin-left:auto;margin-right:auto}.rl-ditem.rl-drev{max-width:none}.rl-ditem.rl-drev img{max-width:none;flex:none;height:calc(var(--rl-rimg,100)*.45vh);height:calc(var(--rl-rimg,100)*.45dvh)}.rl-ditem.rl-drev b{font-size:22px;opacity:.9}.rl-d1{flex-direction:row!important;flex-wrap:nowrap;justify-content:center;width:auto!important;max-width:100%!important;padding:6px 10px!important;gap:8px!important}.rl-d1 button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:38px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;flex:none;white-space:nowrap}.rl-d1 button.hot{background:#3dffa0;color:#06281a;border-color:#3dffa0}.rl-d1 input{width:min(30vw,220px);flex:0 1 220px}.rl-d1 span{font-weight:800;min-width:44px}.rl-dhead{flex:none;width:100%;max-width:1200px;box-sizing:border-box;background:#0b0b14ee;border:1px solid #ffffff22;border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}#rlDict .rl-dhead .rl-dbig{font-size:26px;margin:0}#rlDict .rl-dhead .rl-dstate{margin:0;font-size:17px}.rl-dsize{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.rl-dsize input{width:min(46vw,240px)}.rl-dsize button{border:1px solid #fff3;background:#ffffff26;color:#fff;border-radius:20px;height:38px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}.rl-dsize span{font-weight:800;min-width:48px}.rl-dbtns button.hot{background:#3dffa0;color:#06281a;border-color:#3dffa0}.rl-dstrip{width:100%;max-width:1600px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;align-items:flex-start;margin-top:4px}.rl-ditem{background:#fff;color:#111;border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 6px 20px #0006;max-width:100%}.rl-ditem img{height:calc(var(--rl-dimg,100)*.14vh);height:calc(var(--rl-dimg,100)*.14dvh);width:auto;max-width:100%;object-fit:contain;display:block}.rl-ditem b{font-size:13px;opacity:.75}.rl-ditem i{font-size:12px;opacity:.6;padding:8px}',
-'#rlTim.on{background:#1fbf75;border-color:#1fbf75}#rlAfT.on,#rlAll.on{background:#8a3dff;border-color:#8a3dff}#rlPillRow{flex-wrap:wrap}',
+'#rlTim.on{background:#1fbf75;border-color:#1fbf75}#rlAfT.on,#rlAll.on,#rlTR.on{background:#8a3dff;border-color:#8a3dff}#rlPillRow{flex-wrap:wrap}',
 '.rl-arow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;margin:6px 0;border-radius:12px;background:#262633;border:1px solid #34344a;font-size:14px}.rl-arow.cur{border-color:#8a3dff}.rl-arow span{flex:1 1 120px;min-width:0;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 '#rlSV{display:none;position:fixed;inset:0;z-index:30;background:#0b0b14;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px 24px;box-sizing:border-box}#rlSV.on{display:block}',
 '#rlSV .sv-h{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 2px;background:#0b0b14ee;font-weight:900;font-size:18px}',
@@ -8796,7 +8797,7 @@ function boot(){
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlEnd"><div><div style="font-size:54px">✅</div>Time over<small>Tap anywhere to see the first card</small></div></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
-  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="Tap through the cards now and time yourself">👆 Tap through</button><button type="button" id="rlAll" title="Play from Set 1 to the last set without stopping">▶ All sets</button></div>'+
+  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="Tap through the cards now and time yourself">👆 Tap through</button><button type="button" id="rlTR" title="Tap through: the word shows first; a click reveals the picture for a few seconds, a double-click (or right-click) also marks Knew it">👁 Text first</button><button type="button" id="rlAll" title="Play from Set 1 to the last set without stopping">▶ All sets</button></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
@@ -8811,7 +8812,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;$("rlTR").onclick=function(){cfg.tapRev=!cfg.tapRev;saveCfg();hud();toast(cfg.tapRev?"👁 Text first ON · click shows the picture for "+revStay()+" s":"👁 Text first OFF",1800);if(R.run&&R.man&&!R.manWait)showCard(R.idx)};
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -8849,13 +8850,13 @@ function boot(){
   (function(){var root=$("rlRoot"),mt=null,SKIP="button,input,select,textarea,label,a,#rlEd,#rlSV,#rlDict";
     root.addEventListener("pointerdown",function(e){
       if(R.audBlocked){R.audBlocked=false;audSync()}   // the browser asked for a tap before it plays audio
-      if(!manualOn())return;
+      if(!(manualOn()||readyOn()))return;
       if(e.target.closest&&e.target.closest(SKIP))return;
-      if(e.pointerType==="mouse"){if(e.button===0){e.preventDefault();e.stopPropagation();if(R.manWait){manualNext(1);oneOrTwo(null)}else oneOrTwo(function(at){manualNext(1,at)})}else if(e.button===2){e.preventDefault();e.stopPropagation();manualNext(1)}return}
+      if(e.pointerType==="mouse"){if(e.button===0){e.preventDefault();e.stopPropagation();tapClick()}else if(e.button===2){e.preventDefault();e.stopPropagation();tapRight()}return}
       mt={x:e.clientX,y:e.clientY,t:Date.now()}},true);
-    root.addEventListener("pointerup",function(e){var m=mt;mt=null;if(!m||e.pointerType==="mouse"||!manualOn())return;
+    root.addEventListener("pointerup",function(e){var m=mt;mt=null;if(!m||e.pointerType==="mouse"||!(manualOn()||readyOn()))return;
       if(Math.abs(e.clientX-m.x)+Math.abs(e.clientY-m.y)>14||Date.now()-m.t>500)return;
-      if(R.manWait){manualNext(1);oneOrTwo(null)}else oneOrTwo(function(at){manualNext(1,at)})},true);
+      tapClick()},true);
     root.addEventListener("pointercancel",function(){mt=null},true)})();
   var lastTap=0,tapT=null,downT=null,holding=false,sx=0,sy=0,ptype="touch";
   feed.addEventListener("pointerdown",function(e){
@@ -8876,6 +8877,19 @@ function boot(){
     lastTap=now;clearTimeout(tapT);tapT=setTimeout(function(){lastTap=0;judge("knew",null,true)},300)});   // single tap = knew it
   feed.addEventListener("pointercancel",function(){clearTimeout(downT);if(holding){holding=false;R.holdP=false;arm()}});
   window.addEventListener("keydown",onKey,true);
+  // Mouse wheel while the timer is ON: scroll up = +1 s, scroll down = -1 s per notch. Every change shows "Ready to start"; a click starts from card 1.
+  (function(){var acc=0,wt=null;
+    window.addEventListener("wheel",function(e){
+      if(!R.open||!R.run||!timed()||sheetOn()||SPL.on||ED.on||SV.on||D.on||VID.on||$("vnBox")||(A().cropOpen&&A().cropOpen())||document.body.classList.contains("rl-watch"))return;
+      if(e.target&&e.target.closest&&e.target.closest("input,textarea,select"))return;
+      e.preventDefault();
+      acc+=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);var st=0;
+      while(acc<=-50){acc+=50;st++}while(acc>=50){acc-=50;st--}
+      if(!st)return;
+      var nt=Math.max(1,cfg.setTime+st);if(nt===cfg.setTime)return;
+      tapStop();if(!R.tapOnly)R.rdy=true;
+      cfg.setTime=nt;cfg.setTimeLast=nt;saveCfg();R.modes=modeOrder();hud();toast("⏱ Timer "+fmtDur(nt),1000);
+      clearTimeout(wt);wt=setTimeout(timerReady,150)},{passive:false,capture:true})})();
   // Mouse in Reels mode: wheel (middle) click = restart, anywhere on the reels screen.
   window.addEventListener("pointerdown",function(e){
     if(!R.open||sheetOn()||SPL.on||D.rev||e.pointerType!=="mouse"||e.button!==1)return;
@@ -8883,6 +8897,7 @@ function boot(){
     e.preventDefault();e.stopPropagation();
     if(ED.on||SV.on)return;if(D.on){dictRestart();return}
     if(R.man&&R.manWait){manualNext(1);return}
+    if(R.rdy){readyStart();return}
     restartSet()},true);
   window.addEventListener("mousedown",function(e){if(R.open&&!sheetOn()&&e.button===1)e.preventDefault()},true);
   // Right click = knew it, wherever the cursor is on the Reels screen (top bar, buttons, edges, cards).
@@ -8892,7 +8907,7 @@ function boot(){
     if(sheetOn()||SPL.on||ED.on||SV.on||D.on||(A().cropOpen&&A().cropOpen()))return;
     if(document.body.classList.contains("rl-watch"))return;
     var t=e.target&&e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t||""))return;
-    e.preventDefault();e.stopPropagation();if(manualOn())manualNext();else judge("knew",null,true)},true);
+    e.preventDefault();e.stopPropagation();if(readyOn())readyStart();else if(manualOn())tapRight();else judge("knew",null,true)},true);
   window.addEventListener("auxclick",function(e){if(R.open&&!sheetOn()&&e.button===1)e.preventDefault()},true);
   // Right click = knew it, so keep the browser menu away while Reels is open (the sheet and its inputs keep the menu).
   window.addEventListener("contextmenu",function(e){if(R.open&&!sheetOn())e.preventDefault()},true);
@@ -9051,7 +9066,7 @@ function vidAskName(go){
   if(!last){var f=A().files().filter(function(x){return x.id===R.fl[R.fi]})[0];last=(f&&f.name)||"STENO"}
   var d=document.createElement("div");d.id="vnBox";d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px";
   d.innerHTML='<form style="background:#fff;color:#111;border-radius:16px;padding:18px;width:min(420px,100%);box-sizing:border-box"><b>Name for the download</b><input id="vnIn" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:11px;font-size:17px;text-transform:uppercase;border:2px solid #888;border-radius:10px;color:#111;background:#fff"><div id="vnEg" style="font-size:12.5px;color:#555;word-break:break-all"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" id="vnNo" style="padding:10px 16px;border-radius:10px;border:1px solid #999;background:#eee;color:#111">Cancel</button><button type="submit" style="padding:10px 18px;border-radius:10px;border:0;background:#4f46e5;color:#fff;font-weight:700">Download</button></div></form>';
-  ($("rlVid").closest("#reels")||document.fullscreenElement||document.body).appendChild(d);
+  (document.fullscreenElement||document.body).appendChild(d);
   var inp=$("vnIn");inp.value=last.toUpperCase();
   function clean(){return inp.value.replace(/[\\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().replace(/^[.\-]+|[.\-]+$/g,"").toUpperCase()||"STENO"}
   function eg(){$("vnEg").textContent="Saved as: "+clean()+(go===vidAll?"-SET-1, -SET-2 … and "+clean()+"-ALL-SET":"-SET-"+((R.si||0)+1))}
@@ -9218,6 +9233,9 @@ function onKey(e){
   if(SV.on){if(e.key==="Escape"||e.key==="v"||e.key==="V"){svClose();e.preventDefault()}e.stopImmediatePropagation();return}
   if((e.key==="v"||e.key==="V")&&!D.rev&&!e.ctrlKey&&!e.metaKey&&!e.altKey){svOpen();e.stopImmediatePropagation();e.preventDefault();return}
   if(D.on){var kk=e.key,hd=true;if(D.rev){if(kk==="Escape")revOff();else if(kk==="ArrowLeft"||kk==="ArrowUp"||kk==="PageUp"||kk==="Backspace")revPrev();else if(kk.length===1||kk==="Enter"||kk.indexOf("Arrow")===0||kk==="PageDown")revNext();else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}if(kk==="Escape")dictStop(true);else if(kk==="p"||kk==="P"||kk===" "||kk==="Enter")dictPause();else if(kk==="r"||kk==="R"){if(D.done)dictRestart()}else hd=false;e.stopImmediatePropagation();if(hd)e.preventDefault();return}
+  if(R.run&&R.rdy&&readyOn()){var rk=e.key;
+    if(rk==="Enter"||rk===" "||rk==="Spacebar"||e.code==="Space"||rk==="ArrowRight"||rk==="ArrowDown"||rk==="y"||rk==="Y"){if(!e.repeat)readyStart();e.stopImmediatePropagation();e.preventDefault();return}
+    if(rk==="ArrowLeft"||rk==="ArrowUp"||rk==="n"||rk==="N"||rk==="m"||rk==="M"){e.stopImmediatePropagation();e.preventDefault();return}}
   if(R.run&&R.man){var mk2=e.key,mh=true;
     if(mk2==="Enter"){if(!e.repeat){if(R.manWait)manualNext(1);else restartSet()}}
     else if(mk2===" "||mk2==="Spacebar"||e.code==="Space"||mk2==="ArrowRight"||mk2==="ArrowDown"||mk2==="PageDown"||mk2==="y"||mk2==="Y"){if(!e.repeat)manualNext(1)}
@@ -9290,7 +9308,11 @@ function openSheet(mode){
   h+='<p>'+(n?n+' cards → '+lens.length+' set'+(lens.length===1?'':'s')+': '+lens.slice(0,8).join(' + ')+(lens.length>8?' + …':''):'No cards.')+' A set moves on only when every card is Knew; missed cards come back in a short round.</p>';
   var stS=cfg.setTime|0;
   h+='<div class="rl-row"><label>⏱ Set timer · the whole set plays in this time (cards spread evenly, card + word shown together, no rounds)</label><div class="rl-chips">'+chip("setTime","0","OFF",!stS)+[30,45,60,120,180,300,600].map(function(q){return chip("setTime",q,q<60?q+" s":(q/60)+" min",stS===q)}).join("")+'</div><div class="rl-stp" style="margin-top:8px"><input type="number" inputmode="numeric" min="0" step="1" id="rlSetTimeIn" placeholder="Min" value="'+(stS?Math.floor(stS/60):"")+'"><span>min</span><input type="number" inputmode="numeric" min="0" max="59" step="1" id="rlSetTimeSec" placeholder="Sec" value="'+(stS?stS%60:"")+'"><span>sec</span></div></div>';
-  if(stS)h+='<div class="rl-row"><label>When the timer ends</label><div class="rl-chips">'+chip("afterSet","tap","👆 Tap through the cards",cfg.afterSet==="tap")+chip("afterSet","next","⏭ Next set",cfg.afterSet==="next")+'</div></div>';
+  if(stS)h+='<div class="rl-row"><label>When the timer ends</label><div class="rl-chips">'+chip("afterSet","tap","👆 Tap through the cards",cfg.afterSet==="tap")+chip("afterSet","repeat","🔁 Run the timer again",cfg.afterSet==="repeat")+chip("afterSet","next","⏭ Next set",cfg.afterSet==="next")+'</div></div>';
+  if(live&&stS)h+='<div class="rl-row"><label>🎬 Video of the timer run (exactly as long as the timer)</label><button type="button" class="rl-go sec" id="rlVid">🎬 Video of this set</button><button type="button" class="rl-go sec" id="rlVidAll">⬇ All sets + Combined</button></div>';
+  if(!(cfg.revStay>0))cfg.revStay=3;
+  h+='<div class="rl-row"><label>👁 Tap through · text first, a click shows the picture</label><div class="rl-chips">'+chip("tapRev","1","ON",!!cfg.tapRev)+chip("tapRev","0","OFF",!cfg.tapRev)+'</div></div>';
+  h+=num("revStay","👁 Picture stays for (seconds) before the next card",1);
   h+=num("rev","Auto-reveal (s)",1);
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
@@ -9319,7 +9341,8 @@ function openSheet(mode){
     else if(g==="setRandom")cfg.setRandom=v==="1";
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
-    else if(g==="afterSet")cfg.afterSet=v;
+    else if(g==="tapRev")cfg.tapRev=v==="1";
+    else if(g==="afterSet"){cfg.afterSet=v;if(v!=="tap")R.tapOnly=false}
     else if(g==="setTime"){cfg.setTime=+v;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder()}
     else if(g==="r3On")cfg.r3On=v==="1";
     else if(g==="missDefOn")cfg.missDefOn=v==="1";
@@ -9327,6 +9350,7 @@ function openSheet(mode){
     saveCfg();again()};
   [].forEach.call(sh.querySelectorAll("[data-n]"),function(i){i.onchange=function(){var v=Math.round(parseFloat(i.value));cfg[i.dataset.n]=v>0?v:(i.dataset.n==="setSize"?0:1);saveCfg();if(i.dataset.n==="target"&&R.run){R.target=cfg.target;saveRun();hud()}if(i.dataset.n==="setSize")again();if(i.dataset.n==="missA"||i.dataset.n==="missB"||i.dataset.n==="miss"||i.dataset.n==="missW"||i.dataset.n==="miss3")hud()}});
   var sti=$("rlSetTimeIn");var sts=$("rlSetTimeSec");if(sti)sti.onchange=sts.onchange=function(){var m=Math.max(0,Math.floor(parseFloat(sti.value)||0)),sc=Math.max(0,Math.round(parseFloat(sts.value)||0));cfg.setTime=m*60+sc;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder();saveCfg();again()};
+  var vb=$("rlVid");if(vb)vb.onclick=function(){closeSheet(true);vidAskName(vidStart)};var vA=$("rlVidAll");if(vA)vA.onclick=function(){closeSheet(true);vidAskName(vidAll)};
   var so=$("rlSplitOpen");if(so)so.onclick=function(){spOpen(cfg.file,true,mode)};
   $("rlImg").oninput=function(){cfg.img=+this.value;$("rlImgV").textContent=this.value;saveCfg();vars()};
   $("rlTxt").oninput=function(){cfg.txt=+this.value;$("rlTxtV").textContent=this.value;saveCfg();vars()};
@@ -9339,14 +9363,14 @@ function vars(){var r=$("rlRoot");r.style.setProperty("--rl-txt",cfg.txt);r.styl
 // ---------- game flow ----------
 function playable(f){return (f.s2w||0)>0||(f.w2s||0)>0}
 // Every set is played Stroke/Question -> Word/Answer first, then Word/Answer -> Stroke/Question.
-function timed(){if(cfg.afterSet==="repeat")cfg.afterSet="tap";return cfg.setTime>0}
+function timed(){if(cfg.afterV!==2){cfg.afterV=2;cfg.afterSet="repeat";try{sj("stenoReelsCfg2",cfg)}catch(e){}}return cfg.setTime>0}
 function modeOrder(){if(timed())return["s2w"];return cfg.r3On?["s2w","w2s","w2s"]:["s2w","w2s"]}
 function isR3(){return !!(R.modes&&R.modes.length>2&&R.mi===2)}
 function missKey(){return isR3()?"miss3":(R.modes&&R.modes[R.mi]==="w2s"?"missW":"miss")}
 function missT(){return cfg[missKey()]}
 // Like Game mode: the chosen file first, then every next file of the library, round and round.
 function fileOrder(start){var fl=A().files().filter(playable).map(function(f){return f.id}),i=fl.indexOf(start);if(i<0)i=0;return fl.slice(i).concat(fl.slice(0,i))}
-function resetRun(keepKc){R.tapOnly=R.chain=R.flow=R.allDone=false;clearTimeout(R.clkT);R.clkT=null;R.done=R.knew=R.missed=R.score=R.combo=R.maxCombo=0;R.ms=0;R.startDone=0;R.sc={};R.hist=[];R.rKnew=R.rMiss=0;
+function resetRun(keepKc){R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;R.tk={};clearTimeout(R.clkT);R.clkT=null;R.done=R.knew=R.missed=R.score=R.combo=R.maxCombo=0;R.ms=0;R.startDone=0;R.sc={};R.hist=[];R.rKnew=R.rMiss=0;
   if(!keepKc){window.stenoKnewCounts={};saveKC()}
   R.paused=false;R.judIds=[];R.missIds=[];R.retryIds=[];R.all=[];R.pre=0;R.fileName="";
   R.target=cfg.target;R.setSize=cfg.setSize;R.setRandom=cfg.setRandom;R.modeStart=0;R.modes=modeOrder();R.fl=fileOrder(cfg.file)}
@@ -9367,14 +9391,14 @@ function resume(){var r=lj("stenoGameRun",null);if(!r)return;resetRun(true);
   R.run=true;R.quiet=true;vars();syncUi();
   if(!pass(0,si,mi,only,{skip:kn.concat(mz),miss:mz,rk:Math.max(0,Math.round(+r.rk)||0),rm:Math.max(0,Math.round(+r.rm)||0)}))finish()}
 function pass(fi,si,mi,only,st){
-  clearTimeout(R.clkT);R.clkT=null;R.allDone=false;var flow=R.flow;R.flow=false;
+  clearTimeout(R.clkT);R.clkT=null;if(R.tr)clearTimeout(R.tr.t);R.tr=null;R.allDone=false;R.rdy=false;var flow=R.flow;R.flow=false;
   if(R.paused){R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause"}
   var n=R.fl.length,lim=800;if(!n)return false;
   if(mi>=R.modes.length)mi=0;
   /* each mode keeps its own remembered auto-miss time, so nothing is reset here */   // every new round starts with the default auto-miss time
   while(lim-->0){
     fi=fi%n;var fid=R.fl[fi],sets=getSets(fid);if(si>=sets.length)si=0;
-    var its=only||mkItems(fid,R.modes[mi],sets[si]||[]);
+    var its=only||tkFilter(fid,si,mkItems(fid,R.modes[mi],sets[si]||[]));
     if(its.length){
       var all=its.slice(),skip=st?st.skip:[],rest=its.filter(function(x){return skip.indexOf(x.id)<0});
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
@@ -9394,7 +9418,8 @@ function pass(fi,si,mi,only,st){
       var nm=timed()?"⏱ "+cfg.setTime+" s for the set · "+"time per card follows its letters":(mi===2&&R.modes.length>2)?"Round 3 \u00b7 Word \u2192 Stroke \u00b7 "+cfg.miss3+" s":R.modes[mi]==="s2w"?"Stroke → Word":"Word → Stroke",chg=!prevFile||prevFile!==R.fileName;
 
       if(!quiet){if(only){tone(330,.12,"triangle",.07);tone(262,.18,"triangle",.07,.12)}else{tone(660,.1,"triangle");tone(990,.15,"triangle",.08,.1)}}
-      if(R.tapOnly){if(flow){R.man=true;R.manWait=false;showCard(0)}else tapReady();return true}
+      if(flow){R.man=true;R.manWait=false;showCard(0);return true}
+      if(R.tapOnly){tapReady();return true}
       setTimeout(function(){fitPad();arm();onActive();if(D.on)dictSync()},80);return true}
     // nothing to play here: next mode of this set, then the next set, then the next file
     if(mi+1<R.modes.length)mi++;else if(si+1<sets.length){si++;mi=0}else{fi=(fi+1)%n;si=0;mi=0}
@@ -9403,6 +9428,7 @@ function pass(fi,si,mi,only,st){
 // Round finished: missed cards come back first; otherwise next mode -> next set -> next file (same order as Game mode).
 function advance(){
   if(!R.chain&&timed()&&cfg.afterSet==="tap"&&R.items.length){endTimed();return}
+  if(!R.chain&&timed()&&cfg.afterSet==="repeat"&&R.items.length){endRepeat();return}
   var again=R.all.filter(function(x){return R.missIds.indexOf(x.id)>=0});
   if(!timed()&&again.length&&pass(R.fi,R.si,R.mi,again))return;
   if(R.chain&&R.mi+1>=R.modes.length&&R.si+1>=R.sets.length){allDone();return}
@@ -9423,7 +9449,7 @@ function slideHTML(i){
   if(i>=R.items.length)return endHTML();
   var it=R.items[i],c=it.c,qa=c.qa,s2w=it.dir==="s2w",front,back;
   if(qa){front='<div class="rl-q">'+esc(s2w?c.text:c.answer)+'</div>';back='<div class="rl-a">'+esc(s2w?c.answer:c.text)+'</div>'}
-  else if(s2w){front='<div class="rl-img"><img alt="stroke" src="'+esc(c.image)+'"></div>';back='<div class="rl-a">'+esc(c.text)+'</div>'}
+  else if(s2w&&!trMode()){front='<div class="rl-img"><img alt="stroke" src="'+esc(c.image)+'"></div>';back='<div class="rl-a">'+esc(c.text)+'</div>'}
   else{front='<div class="rl-q">'+esc(c.text)+'</div>';back=c.image?'<div class="rl-a ph"><img alt="stroke" src="'+esc(c.image)+'"></div>':'<div class="rl-a">—</div>'}
   return '<div class="rl-media">'+front+back+'</div>'}
 function fillWindow(){
@@ -9448,13 +9474,13 @@ function silence(){try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
 // Read aloud: the text is read once, at the moment it becomes visible.
 // Text on the front (question, or the word in Word -> Stroke): read when the card appears, nothing on reveal.
 // Stroke image on the front: nothing on appear, the word is read when it is revealed.
-function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:c.answer;if(!s2w)return c.text;return rv?c.text:null}
+function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:c.answer;if(!s2w||trMode())return c.text;return rv?c.text:null}
 // FIRST PREFERENCE: the audio clip saved with the word. The computer voice is only used when the word has no clip.
 function clipsOf(c){return c?(c.audios&&c.audios.length?c.audios:(c.audio?[c.audio]:[])):[]}   // every clip of the card in play order
 function clipOf(it,t){var l=clipsOf(it&&it.c);return (l.length&&t&&String(t)===String(it.c.text))?l:null}
 function sayOne(t,it){var a=A();if(!t||!a)return false;var cl=clipOf(it,t);if(cl){if(a.playClips){a.playClips(cl);return true}if(a.playClip){a.playClip(cl[0]);return true}}if(!a.speak)return false;a.speak(t);return true}
 // A card became the current one (scrolling forward or back): read its text if text is showing.
-function onActive(){stopT();silence();if(R.caIdx!==R.idx)cAudStop();if(!R.run||D.on||(R.man&&R.manWait))return;
+function onActive(){stopT();silence();if(R.caIdx!==R.idx)cAudStop();if(!R.run||D.on||R.rdy||(R.man&&R.manWait))return;
   if(!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it){var st=sayText(it,!!R.rev[R.idx]),ck=clipOf(it,st);
     if(!(timed()&&R.cardAud&&!R.man&&ck)&&(cfg.tts||ck))sayOne(st,it)}}   // timer mode plays the card's clip itself (sped up to fit the card's time)
   arm()}
@@ -9859,8 +9885,8 @@ function cardMs(i){
   return Math.max(150,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
   stopT();
-  if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||sheetOn()||!R.items[R.idx])return;
-  if(R.man){if(!R.manWait&&!R.rev[R.idx])reveal();return}   // tap-through mode: no timers, every card shows its text
+  if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||R.rdy||sheetOn()||!R.items[R.idx])return;
+  if(R.man){if(!R.manWait&&!R.rev[R.idx]&&!trMode())reveal();return}   // tap-through mode: no timers, every card shows its text
   if(timed()){
     // the set audio is loaded first, so the cards and the audio start together
     if(R.audGate&&R.audEl&&!R.audOk&&!R.audFail&&(R.audWaitN=(R.audWaitN||0)+1)<200){R.upT=setTimeout(arm,50);return}
@@ -9876,7 +9902,7 @@ function arm(){
     if(!R.rev[R.idx])reveal();
     tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
     fire("tm",function(){var nw=Date.now();if(nw>R.tcSched)R.tcDebt=(R.tcDebt||0)+(nw-R.tcSched);R.lastEnd=nw;
-      if(!R.chain&&cfg.afterSet==="tap"&&R.idx>=R.items.length-1)endTimed();else fastGo(1)},left);
+      if(!R.chain&&cfg.afterSet==="tap"&&R.idx>=R.items.length-1)endTimed();else if(!R.chain&&cfg.afterSet==="repeat"&&R.idx>=R.items.length-1)endRepeat();else fastGo(1)},left);
     cAudStart(R.idx);
     return}
   if(R.jud[R.idx]&&!cfg.autoScroll)return;
@@ -9886,26 +9912,88 @@ function arm(){
 
 // ---------- Set timer: tap-through mode after the timer ends ----------
 function manualOn(){return !!(R.open&&R.run&&R.man&&!D.on&&!ED.on&&!SV.on&&!SPL.on&&!sheetOn()&&!(A().cropOpen&&A().cropOpen()))}
+function revStay(){var v=+cfg.revStay;return v>0?v:3}
+function trMode(){return !!(cfg.tapRev&&R.man)}
+function trReset(j){if(R.tr)clearTimeout(R.tr.t);R.tr={i:j,shown:false,knew:false,last:0,t:null}}
+function trMark(it,on){var s=curSlide();if(s)s.classList.toggle("trk",!!on)}
+function knewMark(it){
+  if(!it)return;var k=R.fl[R.fi]+"|"+R.si;R.tk=R.tk||{};(R.tk[k]=R.tk[k]||{})[it.id]=1;
+  try{A().record(it.id,"knew")}catch(e){}it.c.last[it.dir]="knew";
+  R.knew++;R.rKnew++;R.done=R.knew+R.missed;saveRun()}
+function trCommit(T){if(T&&T.knew&&R.items[T.i]){T.knew=false;knewMark(R.items[T.i])}}
+function trShow(){
+  var T=R.tr;if(!T||T.shown)return;T.shown=true;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");sfx("rev");
+  var i=R.idx;clearTimeout(T.t);T.t=setTimeout(function(){trDone(T,i)},revStay()*1000)}
+function trDone(T,i){
+  if(!R.run||R.tr!==T||R.idx!==i||!trMode())return;
+  if(R.paused||sheetOn()||!manualOn()){T.t=setTimeout(function(){trDone(T,i)},300);return}
+  manualNext(1)}   // manualNext saves a pending Knew it before it moves on
+function trClick(){
+  var T=R.tr;if(!T||T.i!==R.idx)T=R.tr=(trReset(R.idx),R.tr);
+  var now=Date.now();
+  if(!T.shown){trShow();T.last=now;return}
+  if(T.knew){T.knew=false;trMark(null,false);toast("↩ Not marked as Knew it",1300);T.last=0;return}   // a single click during the stay cancels it
+  if(now-T.last<=320){T.knew=true;T.last=0;trMark(null,true);toast("✓ Knew it · left out of the next round",1500);return}
+  T.last=now}
+function trKnew(){   // right click = same as double click
+  var T=R.tr;if(!T||T.i!==R.idx)T=R.tr=(trReset(R.idx),R.tr);
+  if(!T.shown)trShow();
+  if(!T.knew){T.knew=true;T.last=0;trMark(null,true);toast("✓ Knew it · left out of the next round",1500)}}
 function showCard(j){
   var feed=$("rlFeed");if(!feed||!R.items.length)return;
   j=Math.max(0,Math.min(R.items.length-1,j));R.idx=j;
-  for(var i=0;i<R.items.length;i++)R.rev[i]=1;   // every card shows its text
+  var tr=trMode();trReset(j);
+  for(var i=0;i<R.items.length;i++)R.rev[i]=tr?0:1;   // normally every card shows its text; text-first mode hides the picture until a click
+  [].forEach.call(feed.children,function(sl){sl.classList.remove("trk");if(tr)sl.classList.remove("rev");if(sl.dataset.b){sl.innerHTML="";delete sl.dataset.b}});
   feed.style.scrollSnapType="none";feed.scrollTop=j*feed.clientHeight;feed.style.scrollSnapType="";
-  for(var k=0;k<R.items.length;k++){var sl=feed.children[k];if(sl)sl.classList.add("rev")}
+  if(!tr)for(var k=0;k<R.items.length;k++){var sl=feed.children[k];if(sl)sl.classList.add("rev")}
   fillWindow();hud();onActive()}
 function showEnd(h){var en=$("rlEnd");if(en){en.innerHTML="<div>"+h+"</div>";en.classList.add("on")}}
 function hideEnd(){var en=$("rlEnd");if(en)en.classList.remove("on")}
 function fmtSw(ms){var t=Math.round(ms/100),m=Math.floor(t/600),sc=(t-m*600)/10;return m+":"+(sc<10?"0":"")+sc.toFixed(1)}
 function setLabel(){var n=Math.max(1,(R.sets||[]).length);return R.chain?"All sets · 1 to "+n:"Set "+(R.si+1)+" of "+n}
-function tapStop(){clearTimeout(R.endT);clearTimeout(R.nxT);clearTimeout(R.clkT);R.clkT=null;stopT();audStop();R.tcIdx=-1;R.tcLeft=0;silence()}
+function tapStop(){if(R.tr)clearTimeout(R.tr.t);clearTimeout(R.endT);clearTimeout(R.nxT);clearTimeout(R.clkT);R.clkT=null;stopT();audStop();R.tcIdx=-1;R.tcLeft=0;silence()}
 function tapReady(){
   tapStop();R.man=true;R.manWait=true;R.sw=null;R.idx=0;var feed=$("rlFeed");if(feed)feed.scrollTop=0;
   showEnd('<div style="font-size:54px">▶</div>Ready to start<small>'+setLabel()+' · click or tap anywhere</small>');hud()}
+function tkFilter(fid,si,its){var k=fid+"|"+si,m=R.tk&&R.tk[k];if(!m)return its;var out=its.filter(function(x){return !m[x.id]});if(!out.length&&its.length){delete R.tk[k];return its}return out}
 function tapStart(){
   R.manWait=false;hideEnd();
-  if(R.allDone){R.allDone=false;R.man=false;if(!pass(R.fi,0,0,null))finish();return}
-  if(R.chain&&R.tapOnly&&R.si>0){R.sw={acc:0,at:Date.now(),n:0};R.flow=true;if(!pass(R.fi,0,0,null))finish();return}
-  R.sw={acc:0,at:Date.now(),n:0};showCard(0)}
+  var sw={acc:0,at:Date.now(),n:0},k=R.fl[R.fi]+"|"+R.si;
+  if(R.allDone){R.allDone=false;R.man=false;if(R.tapOnly){R.sw=sw;R.flow=true}if(!pass(R.fi,0,0,null))finish();return}
+  if((R.chain&&R.si>0)||(R.tk&&R.tk[k])){R.sw=sw;R.flow=true;if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish();return}   // cards marked Knew it are left out of this round
+  R.sw=sw;showCard(0)}
+function tapKnew(){
+  if(!manualOn()||R.manWait||R.paused)return;
+  var it=R.items[R.idx];if(!it)return;
+  knewMark(it);toast("✓ Knew it · left out of the next round",1100);hud();manualNext(1)}
+function tapClick(){
+  if(readyOn()){readyStart();return}
+  if(R.manWait){manualNext(1);return}
+  if(trMode()){trClick();return}
+  oneOrTwo(function(at){manualNext(1,at)},tapKnew)}
+function tapRight(){
+  if(readyOn()){readyStart();return}
+  if(R.manWait){manualNext(1);return}
+  if(trMode()){trKnew();return}
+  tapKnew()}
+// ---- timer: ready to start, run again, mouse wheel changes the time ----
+function readyOn(){return !!(R.open&&R.run&&R.rdy&&!D.on&&!ED.on&&!SV.on&&!SPL.on&&!sheetOn()&&!(A().cropOpen&&A().cropOpen()))}
+function readyShow(msg){showEnd('<div style="font-size:54px">▶</div>Ready to start<small>'+msg+'</small>')}
+function readyStart(){
+  if(!R.rdy)return;R.rdy=false;hideEnd();R.rKnew=R.rMiss=0;
+  if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish()}
+function endRepeat(){
+  if(!R.run||!timed())return;
+  tapStop();R.man=false;R.rdy=true;
+  readyShow("⏱ "+fmtDur(cfg.setTime)+" · time over · click or tap anywhere to run again");hud()}
+function timerReady(){
+  if(!R.open||!R.run||sheetOn())return;
+  R.rKnew=R.rMiss=0;tapStop();
+  if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null)){finish();return}
+  if(R.tapOnly)return;
+  stopT();R.rdy=true;
+  readyShow("⏱ "+fmtDur(cfg.setTime)+" for the set · click or tap anywhere");hud()}
 function tapFinish(at){
   var sw=R.sw;if(!sw)return;var ms=sw.acc+(sw.at?Math.max(0,at-sw.at):0),n=sw.n+R.items.length,lab=setLabel(),b=$("rlTime");R.sw=null;
   if(b){b.innerHTML="⏱ "+fmtSw(ms)+"<small>"+lab+" · "+n+" cards</small>";b.classList.add("on")}
@@ -9914,7 +10002,7 @@ function tapFinish(at){
 function manualNext(d,at){
   if(!manualOn())return;var n=R.items.length;if(!n||R.paused)return;
   if(R.manWait){tapStart();return}
-  d=d||1;
+  d=d||1;trCommit(R.tr);
   if(d>0&&R.idx>=n-1){
     if(R.chain&&R.si+1<R.sets.length){if(R.sw)R.sw.n+=n;R.flow=true;if(!pass(R.fi,R.si+1,0,null))finish();return}
     tapFinish(at||Date.now());return}
@@ -9930,9 +10018,11 @@ function allDone(){
 // 👆 Tap through: switch on = "Ready to start" at once; switch off = the set plays normally again
 function tapToggle(){
   if(!R.open||!R.run||sheetOn())return;
-  R.tapOnly=!R.tapOnly;R.chain=false;R.rKnew=R.rMiss=0;tapStop();
+  var on=!(R.tapOnly||cfg.afterSet==="tap");
+  R.tapOnly=on;R.chain=false;cfg.afterSet=on?"tap":"repeat";saveCfg();R.rKnew=R.rMiss=0;tapStop();
+  if(!on&&timed()){timerReady();toast("🔁 Run again ON · Tap through OFF",1500);return}
   if(!pass(R.fi,R.si,R.mi,null))finish();
-  if(!R.tapOnly)toast("Tap through OFF",1300)}
+  toast(on?"👆 Tap through ON · Run again OFF":"Tap through OFF",1500)}
 // ▶ All sets: from Set 1 to the last set of this file without stopping
 function allToggle(){
   if(!R.open||!R.run||sheetOn())return;
@@ -9941,14 +10031,14 @@ function allToggle(){
   if(!pass(R.fi,0,0,null)){finish();return}
   toast("▶ All sets · starting from Set 1",1600)}
 // one click / tap does its job after a short wait; a second one inside that time means pause / resume
-function oneOrTwo(single){
-  if(R.clkT){clearTimeout(R.clkT);R.clkT=null;togglePause();return}
-  var at=Date.now();R.clkT=setTimeout(function(){R.clkT=null;if(!R.paused&&single)single(at)},260)}
+function oneOrTwo(single,dbl){
+  if(R.clkT){clearTimeout(R.clkT);R.clkT=null;(dbl||togglePause)();return}
+  var at=Date.now();R.clkT=setTimeout(function(){R.clkT=null;if(!R.paused&&single)single(at)},240)}
 // quick switches beside the timer button: what happens when the timer ends (pressing the lit one again goes to "Next set")
-function afCycle(){var o=["tap","next"],i=o.indexOf(cfg.afterSet);cfg.afterSet=o[(i+1)%2];saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
+function afCycle(){var o=["tap","repeat","next"],i=o.indexOf(cfg.afterSet);cfg.afterSet=o[(i+1)%3];R.tapOnly=false;saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
 function afSet(v){cfg.afterSet=(cfg.afterSet===v)?"next":v;saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
 function toggleTimer(){
-  R.tapOnly=R.chain=R.flow=R.allDone=false;
+  R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;
   if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
   saveCfg();R.modes=modeOrder();
   if(R.open&&R.run&&!sheetOn()){clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;if(!pass(R.fi,R.si,0,null))finish()}else hud();
@@ -10283,7 +10373,7 @@ function hud(){
   $("rlKnewPill").textContent="✓ Knew "+R.rKnew+" / "+rt;$("rlCardPill").textContent="Card "+cur+" / "+rt;
   $("rlSetPill").textContent="🎯 SET "+(R.si+1)+" / "+Math.max(1,(R.sets||[]).length);
   var tbn=$("rlTim");if(tbn){tbn.textContent=timed()?"⏱ Timer ON · "+fmtDur(cfg.setTime):"⏱ Timer OFF";tbn.classList.toggle("on",timed())}
-  var fT=$("rlAfT"),fA=$("rlAll");if(fT)fT.classList.toggle("on",!!R.tapOnly);if(fA)fA.classList.toggle("on",!!R.chain);
+  var fT=$("rlAfT"),fA=$("rlAll");if(fT)fT.classList.toggle("on",!!R.tapOnly||cfg.afterSet==="tap");var fR=$("rlTR");if(fR)fR.classList.toggle("on",!!cfg.tapRev);if(fA)fA.classList.toggle("on",!!R.chain);
   var sp=$("rlStat");if(sp){sp.classList.toggle("on",!!R.run);sp.innerHTML=(R.retry?"Retry \u00b7 ":"")+"Knew <b>"+R.rKnew+"</b> / "+rt+" \u00b7 Card <b>"+cur+"</b> / "+rt+" \u00b7 Set <b>"+(R.si+1)+"</b> / "+Math.max(1,(R.sets||[]).length)}
   $("rlFile").innerHTML="<small>📄 FILE · tap to change</small><b>"+esc(R.fileName||"-")+"</b>";
   if(timed())$("rlMode").innerHTML="<small>⏱ SET TIMER · card "+cur+" / "+rt+"</small><b>"+fmtDur(cfg.setTime)+" for the set · "+(cfg.setTime/Math.max(1,R.items.length)).toFixed(1)+" s per card</b>";else $("rlMode").innerHTML="<small>🎯 MODE · "+(R.retry?"missed again":"round")+" "+(Object.keys(R.jud).length+R.pre)+" / "+rt+"</small><b>"+((R.mi===2&&R.modes&&R.modes.length>2)?"Round 3 \u00b7 Word/Answer \u2192 Stroke/Question \u00b7 "+cfg.miss3+" s":R.modes&&R.modes[R.mi]==="w2s"?"Word/Answer → Stroke/Question":"Stroke/Question → Word/Answer")+"</b>";
@@ -10291,7 +10381,7 @@ function hud(){
   var hs=R.hist||[],off=Math.max(0,hs.length-6),h="🏆 Rounds · Knew %: ";
   function pc(k,m){return (k+m)?Math.round(100*k/(k+m))+"%":"-"}
   for(var q=off;q<hs.length;q++)h+="<i>R"+(q+1)+" "+pc(hs[q].k,hs[q].m)+"</i>";
-  if(R.man)$("rlRounds").innerHTML="👆 Click for the next card · double-click pauses · wheel click restarts";else if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · "+fmtDur(cfg.setTime)+" · then tap through the cards";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
+  if(R.man)$("rlRounds").innerHTML=(cfg.tapRev?"👁 Click = show the picture for "+revStay()+" s, then next · double-click or right-click = Knew it (left out next round) · click again to cancel":"👆 Click = next card · double-click or right-click = knew it (left out next round) · wheel click restarts");else if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · "+fmtDur(cfg.setTime)+" · mouse wheel = ±1 s · then run again";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
   var ub=$("rlUndo");if(ub)ub.classList.toggle("on",!!(R.run&&R.undo&&R.undo.length&&!D.on&&!ED.on));
   track();fitPad()}
 function track(){
@@ -10328,7 +10418,7 @@ function finish(){
   tone(523,.15,"triangle",.09);tone(659,.15,"triangle",.09,.15);tone(784,.15,"triangle",.09,.3);tone(1047,.4,"triangle",.09,.45)}
 function quit(){if(R.run)saveRun();R.run=false;closeReels()}
 function closeReels(){
-  R.tapOnly=R.chain=R.flow=R.allDone=false;R.sw=null;clearTimeout(R.clkT);R.clkT=null;audStop();R.man=false;R.manWait=false;(function(){var en=$("rlEnd");if(en)en.classList.remove("on")})();svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
+  R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;R.sw=null;if(R.tr)clearTimeout(R.tr.t);R.tr=null;clearTimeout(R.clkT);R.clkT=null;audStop();R.man=false;R.manWait=false;(function(){var en=$("rlEnd");if(en)en.classList.remove("on")})();svClose();dictStop();stopT();R.open=false;R.run=false;R.paused=false;$("rlPaused").classList.remove("on");$("rlPause").textContent="⏸ Pause";
   $("rlRoot").classList.remove("on");document.body.classList.remove("reels-open","rl-clean","rl-ui-off");
   var sh=$("rlSheet");sh.classList.remove("on");sh.innerHTML="";sh.style.background="";
   try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
