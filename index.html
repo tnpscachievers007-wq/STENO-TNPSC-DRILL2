@@ -8797,7 +8797,7 @@ function boot(){
   mk("button","reelsModeBtn","",'<span>🎞️ REELS MODE</span><small>SWIPE · LEARN · REPEAT</small>').addEventListener("click",quickStart);
   mk("div","rlRoot","",'<div id="rlFeed"></div><div id="rlEnd"><div><div style="font-size:54px">✅</div>Time over<small>Tap anywhere to see the first card</small></div></div><div id="rlDict"></div><div id="rlSV"></div><button type="button" id="rlUndo">↶ Undo</button><div id="rlEd"></div><div id="rlFl"></div><div id="rlPaused"></div><div id="rlTop"><div id="rlBar"><div id="rlFill"></div></div><div id="rlStat"></div>'+
   '<div class="rl-row"><button id="rlPause">⏸ Pause</button><button id="rlRestart">↻ Restart</button><button id="rlPrev">⏮ Previous round</button><button id="rlNext">⏭ Next round</button><button type="button" id="rlSet" title="See every stroke and word of this set (V)">🗂 Set</button><button id="rlOrd"></button><span id="rlMissQ" class="rl-secs"></span><button id="rlAuto"></button><span class="rl-pill" id="rlDone"></span><span class="rl-sp"></span><button type="button" id="rlRot" title="Rotate between portrait and landscape"></button><button id="rlCfg">⚙</button><button id="rlUi">☰</button><button id="rlClean">🙈</button><button id="rlFs">⛶</button><button id="rlQuit">✖ Exit</button></div>'+
-  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="Tap through the cards now and time yourself">👆 Tap through</button><button type="button" id="rlTR" title="Tap through: the word shows first; a click reveals the picture for a few seconds, a double-click (or right-click) also marks Knew it">👁 Text first</button><button type="button" id="rlAll" title="Play from Set 1 to the last set without stopping">▶ All sets</button></div>'+
+  '<div class="rl-row" id="rlPillRow"><span class="rl-pill" id="rlKnewPill"></span><span class="rl-pill" id="rlCardPill"></span><span class="rl-pill" id="rlSetPill"></span><button type="button" id="rlTim" title="Set timer ON / OFF"></button><button type="button" id="rlAfT" title="Tap through the cards now and time yourself">👆 Tap through</button><button type="button" id="rlTR" title="Tap through: the word shows first; a click reveals the picture for a few seconds, a click again while the picture shows = Knew it">👁 Text first</button><button type="button" id="rlAll" title="Play from Set 1 to the last set without stopping">▶ All sets</button></div>'+
   '<div class="rl-row" id="rlDictRow"><span class="rl-pill">🎙 Dictation · words/min · v19</span><button type="button" id="rlImgM" title="Smaller strokes">🖼 −</button><button type="button" id="rlImgP" title="Bigger strokes">🖼 +</button><button type="button" id="rlEdit" title="Edit this card · E">✎ Edit</button><button type="button" id="rlNet" title="Voice: Online / Offline (the offline voice is chosen in Settings)">🟢 Online</button><span id="rlWpm"></span></div>'+
   '<div id="rlMore"><div class="rl-row"><span id="rlCards"></span><span id="rlToday"></span><span id="rlScore"></span><span id="rlCombo"></span><button id="rlMute">🔊</button></div>'+
   '<div class="rl-track"><div id="rlTf"></div><span id="rlGhost">👻</span><span id="rlRocket">🚀</span><span id="rlFlag">🏁</span></div>'+
@@ -9930,15 +9930,12 @@ function trDone(T,i){
   manualNext(1)}   // manualNext saves a pending Knew it before it moves on
 function trClick(){
   var T=R.tr;if(!T||T.i!==R.idx)T=R.tr=(trReset(R.idx),R.tr);
-  var now=Date.now();
-  if(!T.shown){trShow();T.last=now;return}
-  if(T.knew){T.knew=false;trMark(null,false);toast("↩ Not marked as Knew it",1300);T.last=0;return}   // a single click during the stay cancels it
-  if(now-T.last<=320){T.knew=true;T.last=0;trMark(null,true);toast("✓ Knew it · left out of the next round",1500);return}
-  T.last=now}
-function trKnew(){   // right click = same as double click
+  if(!T.shown){trShow();return}   // 1st click: the picture shows for a few seconds
+  T.knew=true;toast("✓ Knew it · left out of the next round",1100);manualNext(1)}   // click while it shows: Knew it at once, next card
+function trKnew(){   // right click
   var T=R.tr;if(!T||T.i!==R.idx)T=R.tr=(trReset(R.idx),R.tr);
-  if(!T.shown)trShow();
-  if(!T.knew){T.knew=true;T.last=0;trMark(null,true);toast("✓ Knew it · left out of the next round",1500)}}
+  if(!T.shown){trShow();T.knew=true;trMark(null,true);toast("✓ Knew it · left out of the next round",1500);return}   // not shown yet: show it, mark it, let it stay
+  T.knew=true;toast("✓ Knew it · left out of the next round",1100);manualNext(1)}
 function showCard(j){
   var feed=$("rlFeed");if(!feed||!R.items.length)return;
   j=Math.max(0,Math.min(R.items.length-1,j));R.idx=j;
@@ -10381,7 +10378,7 @@ function hud(){
   var hs=R.hist||[],off=Math.max(0,hs.length-6),h="🏆 Rounds · Knew %: ";
   function pc(k,m){return (k+m)?Math.round(100*k/(k+m))+"%":"-"}
   for(var q=off;q<hs.length;q++)h+="<i>R"+(q+1)+" "+pc(hs[q].k,hs[q].m)+"</i>";
-  if(R.man)$("rlRounds").innerHTML=(cfg.tapRev?"👁 Click = show the picture for "+revStay()+" s, then next · double-click or right-click = Knew it (left out next round) · click again to cancel":"👆 Click = next card · double-click or right-click = knew it (left out next round) · wheel click restarts");else if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · "+fmtDur(cfg.setTime)+" · mouse wheel = ±1 s · then run again";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
+  if(R.man)$("rlRounds").innerHTML=(cfg.tapRev?"👁 Click = show the picture for "+revStay()+" s, then next · click again while it shows = Knew it (left out next round)":"👆 Click = next card · double-click or right-click = knew it (left out next round) · wheel click restarts");else if(timed())$("rlRounds").innerHTML="⏱ Set timer ON · "+fmtDur(cfg.setTime)+" · mouse wheel = ±1 s · then run again";else $("rlRounds").innerHTML=h+"<i>R"+(hs.length+1)+" live "+pc(R.rKnew,R.rMiss)+"</i>";
   var ub=$("rlUndo");if(ub)ub.classList.toggle("on",!!(R.run&&R.undo&&R.undo.length&&!D.on&&!ED.on));
   track();fitPad()}
 function track(){
