@@ -1,54 +1,40 @@
-/* Steno + TNPSC Drill — service worker (GitHub Pages)
-   - Works offline after the first visit.
-   - index.html is fetched from the network first, so a new upload to GitHub shows up on the next open.
-   - Bump CACHE_VERSION if you ever want to force-clear old files. */
-const CACHE_VERSION = 'steno-drill-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Steno Trainer service worker: newest upload when online, saved copy when offline.
+var PREFIX = "steno-trainer-", CACHE = PREFIX + "2026-12-14-1";
+var FILES = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png"];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then((cache) => Promise.all(CORE.map((u) => cache.add(u).catch(() => null))))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener("install", function (e) {
+  // files are saved one by one, so a missing icon or manifest does not stop the install
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(FILES.map(function (f) {
+      return c.add(new Request(f, { cache: "reload" })).catch(function () {});
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener("activate", function (e) {
+  // remove only this app's old copies (other sites on the same github.io address are left alone)
+  e.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.filter(function (k) { return k.indexOf(PREFIX) === 0 && k !== CACHE; })
+      .map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;           // leave other sites alone
-
-  const isPage = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
-  if (isPage) {
-    // network first -> newest upload; cache is the offline fallback
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put('./index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html') || caches.match('./')))
-    );
-    return;
-  }
-  // other files: cache first, refresh in the background
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const net = fetch(req).then((res) => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_VERSION).then((c) => c.put(req, copy)).catch(() => {}); }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
+self.addEventListener("fetch", function (e) {
+  var req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(req, { cache: "no-cache" }).then(function (res) {
+      if (res.ok && res.status === 200) {
+        var copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then(function (c) { return c.put(req, copy); }));
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        if (hit) return hit;
+        if (req.mode === "navigate") return caches.match("./index.html");
+        return Response.error();
+      });
     })
   );
 });

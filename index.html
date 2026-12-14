@@ -8366,7 +8366,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       var ws = f.id === state.activeFileId ? state.words : f.words;
       return (ws || []).map(function(w){
         var st1 = state.stats[w.id + "::s2w"] || {}, st2 = state.stats[w.id + "::w2s"] || {};
-        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", audio: w.audio || "", audios: [w.audio].concat(w.audioMore || []).filter(Boolean), answer: isQA(w) ? String(w.answer || "") : "", qa: isQA(w),
+        return { id: w.id, text: w.text ? String(w.text) : "", image: w.image || "", audio: w.audio || "", audios: [w.audio].concat(w.audioMore || []).filter(Boolean), answer: isQA(w) ? String(w.answer || "") : "", audioA: isQA(w) ? (w.audioA || "") : "", qa: isQA(w),
           last: { s2w: st1.last || null, w2s: st2.last || null }, seen: { s2w: (st1.seen || 0) > 0, w2s: (st2.seen || 0) > 0 } };
       });
     },
@@ -9099,7 +9099,7 @@ async function vidTrack(ctx,items,st,T,setUrl){
   var sr=ctx.sampleRate,len=Math.max(1,Math.round(T/1000*sr)),out=new Float32Array(len);
   function put(x,at,stop){var n=Math.min(x.length,stop-at),f=Math.min(Math.round(sr*.004),n>>1);for(var i=0;i<n;i++){var g=(n<x.length&&i>n-f)?(n-i)/f:1;out[at+i]=x[i]*g}return at+Math.max(0,n)}
   if(setUrl){var s=await vidMono(ctx,setUrl);if(s)put(vidStretch(s,Math.min(4,Math.max(.25,s.length/len)),sr),0,len)}
-  else for(var i=0;i<items.length;i++){var cl=clipsOf(items[i].c),xs=[],tot=0;
+  else for(var i=0;i<items.length;i++){var cl=playList(items[i]),xs=[],tot=0;
     for(var j=0;j<cl.length;j++){var m=await vidMono(ctx,cl[j]);if(m){xs.push(m);tot+=m.length}}
     if(!tot)continue;
     var at=Math.round(st[i]/1000*sr),stop=Math.min(len,Math.round(st[i+1]/1000*sr)),r=Math.min(4,Math.max(1,tot/sr/Math.max(.15,(stop-at)/sr-.12)));
@@ -9161,7 +9161,7 @@ async function vidRun(cv,gr){
   vidStatus("Preparing audio…");
   var w8=0;while(R.cardAud&&!R.cAuReady&&w8++<200&&!VID.cancel)await new Promise(function(r){setTimeout(r,100)});
   var eff=[];
-  for(var i=0;i<n;i++){var cl=clipsOf(items[i].c),arr=R.cAu&&R.cAu[items[i].id]||[],e=[];
+  for(var i=0;i<n;i++){var cl=playList(items[i]),arr=R.cAu&&R.cAu[items[i].id]||[],e=[];
     for(var j=0;j<cl.length;j++){var o=arr[j];if(!o){try{o=await audDetect(cl[j])}catch(x){o=null}}e.push(effOf(o,0))}
     eff.push(e);if(VID.cancel)return vidClose()}
   // 2 · pictures
@@ -9177,7 +9177,7 @@ async function vidRun(cv,gr){
   rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   var stopped=new Promise(function(r){rec.onstop=r});
   var snd=null,setU=null;
-  if(!items.some(function(x){return clipsOf(x.c).length}))setU=audUrl(R.fl[R.fi],R.si);
+  if(!items.some(function(x){return playList(x).length}))setU=audUrl(R.fl[R.fi],R.si);
   if(VID.ctx&&gr){vidStatus("Building the sound…");snd=await vidTrack(VID.ctx,items,st,T,setU);if(VID.cancel)return vidClose()}
   vidDraw(off,items[0],0,0);cv.getContext("2d").drawImage(off,0,0);
   await vidStarted(rec);if(VID.cancel)return vidClose();
@@ -9230,7 +9230,7 @@ async function vidAll(){
       var L=list[s],its=L.items,n=its.length,cau={},has=false;
       vidStatus("Preparing set "+(s+1)+" of "+list.length+"…");
       L.eff=[];
-      for(var i=0;i<n;i++){var cl=clipsOf(its[i].c),e=[];cau[its[i].id]=[];
+      for(var i=0;i<n;i++){var cl=playList(its[i]),e=[];cau[its[i].id]=[];
         for(var j=0;j<cl.length;j++){has=true;var o=null;try{o=await audDetect(cl[j])}catch(x){}cau[its[i].id][j]=o;e.push(effOf(o,0))}
         L.eff.push(e);
         var c=its[i].c;if(c.image&&!VID.imgs[its[i].id]){var im=new Image();im.src=c.image;try{await im.decode()}catch(x){}VID.imgs[its[i].id]=im}
@@ -9532,23 +9532,40 @@ function onScroll(){
       if(R.run&&!D.on&&!timed()&&R.jud[i]&&i<R.items.length){R.rev[i]=0;var rs=feed.children[i];if(rs)rs.classList.remove("rev")}
       fillWindow();hud();onActive()}else if(wasHold)arm();
   },70)}
-function silence(){try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
-// Read aloud: the text is read once, at the moment it becomes visible.
-// Text on the front (question, or the word in Word -> Stroke): read when the card appears, nothing on reveal.
-// Stroke image on the front: nothing on appear, the word is read when it is revealed.
-function sayText(it,rv){var c=it.c,s2w=it.dir==="s2w";if(c.qa)return s2w?c.text:c.answer;if(!s2w||trMode())return c.text;return rv?c.text:null}
-// FIRST PREFERENCE: the audio clip saved with the word. The computer voice is only used when the word has no clip.
-function clipsOf(c){return c?(c.audios&&c.audios.length?c.audios:(c.audio?[c.audio]:[])):[]}   // every clip of the card in play order
-function clipOf(it,t){var l=clipsOf(it&&it.c);return (l.length&&t&&String(t)===String(it.c.text))?l:null}
-function sayOne(t,it){var a=A();if(!t||!a)return false;var cl=clipOf(it,t);if(cl){if(a.playClips){a.playClips(cl);return true}if(a.playClip){a.playClip(cl[0]);return true}}if(!a.speak)return false;a.speak(t);return true}
-// A card became the current one (scrolling forward or back): read its text if text is showing.
+function silence(){R.sq=(R.sq||0)+1;R.sqMore=false;clearTimeout(R.sqT);try{var a=A();if(a&&a.silence)a.silence()}catch(e){}}
+// FIRST PREFERENCE: the imported audio. The computer voice is only used when that side has no recording.
+// An ANSWER that has text is always read. A question follows the "Read aloud" switch (its own recording always plays).
+function clipsOf(c){return c?(c.audios&&c.audios.length?c.audios:(c.audio?[c.audio]:[])):[]}   // recordings of the word / question, in play order
+function sides(it){var c=it.c,s2w=it.dir==="s2w",w={t:c.text,u:clipsOf(c)};
+  if(c.qa){var an={t:c.answer,u:c.audioA?[c.audioA]:[]};return s2w?{q:w,a:an}:{q:an,a:w}}
+  return (!s2w||trMode())?{q:w,a:null}:{q:null,a:w}}
+function playList(it){if(!it||!it.c)return [];if(!it.c.qa)return clipsOf(it.c);var s=sides(it);return s.q.u.concat(s.a.u)}   // timer mode and video: question clips, then answer clips
+// plays the parts one after another: a recording if the side has one, else the computer voice
+function readSides(list,force){
+  var a=A();if(!a)return false;
+  var q=list.filter(function(p){return p&&p.side&&(p.side.u.length||(p.side.t&&(p.ans||force||cfg.tts)))});
+  if(!q.length)return false;
+  silence();var tok=R.sq,i=0;
+  (function next(){if(tok!==R.sq)return;var p=q[i++].side,t0=Date.now(),rec=p.u.length>0;
+    R.sqMore=i<q.length;
+    if(rec)a.playClips(p.u);else a.speak(p.t);
+    if(R.sqMore)(function wait(){R.sqT=setTimeout(function(){if(tok!==R.sq)return;var age=Date.now()-t0;if(age<(rec?250:900)||a.reading())wait();else next()},100)})()})();
+  return true}
+function qPart(it){return {side:sides(it).q}}
+function aPart(it){return {side:sides(it).a,ans:true}}
+function reading(){var a=A();return !!(R.sqMore||(a&&a.reading&&a.reading()))}
+function autoShows(){return R.man?!trMode():timed()}   // these modes reveal the answer by themselves as soon as the card appears
+// A card became the current one (scrolling forward or back): read what is showing.
 function onActive(){stopT();silence();if(R.caIdx!==R.idx)cAudStop();if(!R.run||D.on||R.rdy||(R.man&&R.manWait))return;
-  if(!R.paused&&!sheetOn()&&!(timed()&&R.audEl&&!R.man)){var it=R.items[R.idx];if(it){var st=sayText(it,!!R.rev[R.idx]),ck=clipOf(it,st);
-    if(!(timed()&&R.cardAud&&!R.man&&ck)&&(cfg.tts||ck))sayOne(st,it)}}   // timer mode plays the card's clip itself (sped up to fit the card's time)
+  var it=R.items[R.idx],auto=timed()&&!R.man,rv=!!R.rev[R.idx];
+  // in timer mode the card's own clips (or the set audio) are played by the timer player; a hidden auto-revealed card is read by reveal()
+  if(it&&!R.paused&&!sheetOn()&&!(auto&&(R.audEl||(R.cardAud&&playList(it).length)))&&(rv||!autoShows()))readSides(rv?[qPart(it),aPart(it)]:[qPart(it)]);
   arm()}
 function speakCur(auto){
   var it=R.items[R.idx];if(!it)return;
-  if(!sayOne(sayText(it,!!R.rev[R.idx]),it)&&!auto)toast("Reveal first to hear the word")}
+  if(!readSides(R.rev[R.idx]?[qPart(it),aPart(it)]:[qPart(it)],true)&&!auto)toast("Reveal first to hear the word")}
+// timer mode: an answer with text but no recording of its own is spoken after the question clip
+function lateText(it){if(!it||!it.c||!it.c.qa)return "";var s=sides(it);return (s.q.u.length&&!s.a.u.length&&s.a.t)?String(s.a.t):""}
 
 // ---------- Dictation: read the whole set as one passage at a chosen speed (words per minute), then shuffle and repeat ----------
 var D={strokes:true,curG:null,on:false,wpm:0,slot:6000,ent:[],cur:[],groups:[],gi:0,said:0,total:0,round:1,nextAt:0,t:null,paused:false,pz:0,gap:0,show:false,key:"",shown:[],pend:null,done:false,sel:null,rev:false,ri:0,rp:false,rl:0};
@@ -9985,10 +10002,11 @@ function knewMark(it){
 function trCommit(T){if(T&&T.knew&&R.items[T.i]){T.knew=false;knewMark(R.items[T.i])}}
 function trShow(){
   var T=R.tr;if(!T||T.shown)return;T.shown=true;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");sfx("rev");
+  var it=R.items[R.idx];if(it&&it.c.qa)readSides([aPart(it)]);
   var i=R.idx;clearTimeout(T.t);T.t=setTimeout(function(){trDone(T,i)},revStay()*1000)}
 function trDone(T,i){
   if(!R.run||R.tr!==T||R.idx!==i||!trMode())return;
-  if(R.paused||sheetOn()||!manualOn()){T.t=setTimeout(function(){trDone(T,i)},300);return}
+  if(R.paused||sheetOn()||!manualOn()||reading()){T.t=setTimeout(function(){trDone(T,i)},300);return}
   manualNext(1)}   // manualNext saves a pending Knew it before it moves on
 function trClick(){
   var T=R.tr;if(!T||T.i!==R.idx)T=R.tr=(trReset(R.idx),R.tr);
@@ -10152,7 +10170,7 @@ function audStop(){
 function audPrep(){
   audStop();R.audHas=false;R.audWaitN=0;
   // Timer mode + at least one card has its own audio clip: every card plays ITS OWN clip (first preference), so the one-clip-per-set audio is not used for this set.
-  R.cardAud=!!(timed()&&R.items&&R.items.some(function(it){return it&&clipsOf(it.c).length}));
+  R.cardAud=!!(timed()&&R.items&&R.items.some(function(it){return it&&playList(it).length}));
   if(R.cardAud){cAudPreload();return}
   var fid=R.fl&&R.fl[R.fi];if(!fid)return;
   var si=R.si,url=audUrl(fid,si);if(!url)return;
@@ -10205,7 +10223,7 @@ function cardPlan(){
   for(k=0;k<n;k++){w[k]=cWt(its[k]);sum+=w[k]}
   for(k=0;k<n;k++){
     base[k]=tot*w[k]/sum;
-    var arr=R.cAu&&R.cAu[its[k].id],tt=0;clipsOf(its[k].c).forEach(function(u,j){tt+=effOf(arr&&arr[j],0)});
+    var arr=R.cAu&&R.cAu[its[k].id],tt=0;playList(its[k]).forEach(function(u,j){tt+=effOf(arr&&arr[j],0)});
     need[k]=tt>0?tt*1000/CA_RATE+120:0;   // all clips of the card together
     floor[k]=need[k]>0?need[k]:base[k]*.5;
     S+=Math.max(0,base[k]-floor[k]);D+=Math.max(0,need[k]-base[k])}
@@ -10227,14 +10245,14 @@ function cAudStop(){clearInterval(R.caT);var a=R.caEl;R.caEl=null;R.caIdx=-1;R.c
 // Measure (in the background) where the real sound ends in every clip, so trailing silence is not counted when working out the speed.
 function cAudPreload(){
   var tok=R.cAuTok=(R.cAuTok||0)+1;R.cAu={};R.caWarn={};R.cAuReady=false;R.plan=null;R.caPlanWarn=0;R.cardWait=0;
-  var jobs=[];R.items.forEach(function(it){clipsOf(it&&it.c).forEach(function(u,j){jobs.push({id:it.id,j:j,u:u})})});
+  var jobs=[];R.items.forEach(function(it){playList(it).forEach(function(u,j){jobs.push({id:it.id,j:j,u:u})})});
   (function nx(k){if(R.cAuTok!==tok)return;if(k>=jobs.length){R.cAuReady=true;R.plan=null;return}
     var jb=jobs[k];audDetect(jb.u).then(function(o){if(R.cAuTok!==tok)return;(R.cAu[jb.id]=R.cAu[jb.id]||[])[jb.j]=o;nx(k+1)})})(0)}
 function cAudStart(idx){
-  var it=R.items[idx],list=clipsOf(it&&it.c);
+  var it=R.items[idx],list=playList(it);
   if(!R.cardAud||!list.length){cAudStop();return}
   if(R.caEl&&R.caIdx===idx){audSyncSoon();return}   // same card carrying on after a pause: the clip carries on from the same second
-  cAudStop();R.caIdx=idx;R.caList=list;R.caDone=false;cAudLoad(0)}
+  cAudStop();R.caSaid=false;R.caIdx=idx;R.caList=list;R.caDone=false;cAudLoad(0)}
 // a card with two or more audios plays them one after another (in the order set in the Set view), all inside the card's time
 function cAudLoad(k){
   var old=R.caEl;if(old){try{old.onloadedmetadata=old.onended=old.onerror=null;old.pause();old.removeAttribute("src");old.load()}catch(e){}}
@@ -10247,12 +10265,12 @@ function cAudLoad(k){
   a.onerror=function(){if(R.caEl===a)cAudAdv(a)};
   a.src=R.caList[k];try{a.load()}catch(e){}}
 function cAudAdv(a){clearInterval(R.caT);if(R.caEl!==a)return;
-  if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else R.caDone=true}
+  if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else{R.caDone=true;var t=lateText(R.items[R.caIdx]);if(t&&!R.caSaid&&!R.paused){R.caSaid=true;var b=A();if(b)b.speak(t)}}}
 function cAudPlay(){
   var a=R.caEl;if(!a||!R.caOk)return;
   var it=R.items[R.caIdx],arr=(it&&R.cAu&&R.cAu[it.id])||[],k=R.caK,end=effOf(arr[k],R.caDur),later=0,j;
   for(j=k+1;j<(R.caList||[]).length;j++)later+=effOf(arr[j],0);
-  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,avail=Math.max(.15,left-.12),rem=Math.max(.05,end-(a.currentTime||0))+later;
+  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
   var need=rem/avail,rate=Math.min(4,Math.max(1,need));
   try{a.playbackRate=rate}catch(e){}
   if(need>4.05&&R.caWarn&&!R.caWarn[R.caIdx]){R.caWarn[R.caIdx]=1;toast("Card "+(R.caIdx+1)+": audio needs "+need.toFixed(1)+"x speed, limited to 4x. The rest is cut when the card's time ends",3600)}
@@ -10373,8 +10391,8 @@ function openAudio(){
     if(e.target===sh)done()};
   paint()}
 // Read aloud on: when the time ends while a voice is still speaking, let the sentence finish first, then reveal / go to the next card.
-function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(!timed()&&a&&a.reading&&a.reading()){fire(slot,fn,250);return}fn()},ms)}
-function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var ri=R.items[R.idx];var qq=timed()&&!R.man&&(R.audEl||(R.cardAud&&ri&&clipsOf(ri.c).length));if(!qq)sfx("rev");if((cfg.tts||(ri&&clipsOf(ri.c).length))&&!qq){if(ri&&!ri.c.qa&&ri.dir==="s2w")sayOne(ri.c.text,ri)}}
+function fire(slot,fn,ms){R[slot]=setTimeout(function(){var a=A();if(!timed()&&reading()){fire(slot,fn,250);return}fn()},ms)}
+function reveal(){if(!R.run||R.rev[R.idx]||!R.items[R.idx])return;R.rev[R.idx]=1;var s=curSlide();if(s)s.classList.add("rev");var ri=R.items[R.idx];var qq=timed()&&!R.man&&(R.audEl||(R.cardAud&&playList(ri).length));if(!qq){sfx("rev");readSides(autoShows()?[qPart(ri),aPart(ri)]:[aPart(ri)])}}
 // quick scroll (about 0.1 s) used after Knew it; the browser's own smooth scroll is slow
 function fastGo(d){var feed=$("rlFeed"),j=R.idx+d;if(!feed||j<0||j>=feed.children.length)return;
   var from=feed.scrollTop,to=j*feed.clientHeight,t0=Date.now(),dur=110;
@@ -10416,10 +10434,10 @@ function judge(res,i,force){
   if(res==="knew"){R.knew++;R.rKnew++;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var m=Math.min(5,1+Math.floor((R.combo-1)/3)),p=100*m;R.score+=p;pop("+"+p+(m>1?"  x"+m:""));flash("g");sfx("knew");vib(20)}
   else{R.missed++;R.rMiss++;R.combo=0;flash("r");sfx("miss")}
   R.done=R.knew+R.missed;saveRun();
-  if(!R.rev[i]){R.rev[i]=1;var s=$("rlFeed").children[i];if(s)s.classList.add("rev")}
+  var late=false;if(!R.rev[i]){R.rev[i]=1;var s=$("rlFeed").children[i];if(s)s.classList.add("rev");if(res!=="knew"&&!timed()&&i===R.idx)late=readSides([aPart(it)])}
   hud();
   if(R.done>=R.target){R.finT=setTimeout(finish,500);return}
-  if(i===R.idx&&(cfg.autoScroll||force))R.nxT=setTimeout(function(){fastGo(1)},force?30:300)}   // the last card scrolls on to the end slide, which opens the missed cards / next mode, set and file
+  if(i===R.idx&&(cfg.autoScroll||force))R.nxT=setTimeout(function nx(){if(late&&R.idx===i&&reading()){R.nxT=setTimeout(nx,250);return}fastGo(1)},force&&!late?30:300)}   // the last card scrolls on to the end slide, which opens the missed cards / next mode, set and file
 
 // ---------- HUD ----------
 function fmtDur(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>0?h+"h "+m+"m":m>0?m+"m "+(s%60)+"s":s+"s"}
