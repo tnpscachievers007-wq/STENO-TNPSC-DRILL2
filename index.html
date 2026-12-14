@@ -4075,12 +4075,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   function amSay(t){ ["asStatus","asStatusEd"].forEach(function(i){ var e = document.getElementById(i); if(e) e.textContent = t; }); }
   function amGet(w){ return { a: w.audio || null, m: w.audioMore || null }; }
   function amSet(w, v){ w.audio = v.a; if(v.m) w.audioMore = v.m; else delete w.audioMore; }
-  function amSnap(){ amUndo = { file: state.activeFileId, n: state.words.length, v: state.words.map(function(w){ return { id: w.id, x: amGet(w) }; }) }; }
+  function amSnap(){ amUndo = { file: state.activeFileId, n: state.words.length, v: state.words.map(function(w){ return { id: w.id, x: amGet(w), g: w.merge ? JSON.parse(JSON.stringify(w.merge)) : null }; }) }; }
   function amDone(msg){ amPick = null; save(); renderLibrary(); try{ renderTrainer(); }catch(e){} if(msg) amSay(msg); }
   function amUndoNow(){
     if(!amUndo || amUndo.file !== state.activeFileId){ amSay("Nothing to undo in this file."); return; }
-    var map = {}; amUndo.v.forEach(function(q){ map[q.id] = q.x; });
-    state.words.forEach(function(w){ if(map[w.id]) amSet(w, map[w.id]); });
+    var map = {}, gmap = {}; amUndo.v.forEach(function(q){ map[q.id] = q.x; gmap[q.id] = q.g; });
+    state.words.forEach(function(w){ if(map[w.id]){ amSet(w, map[w.id]); if(gmap[w.id]) w.merge = gmap[w.id]; else delete w.merge; } });
     // rows that were added only to hold new clips go away again
     for(var i = state.words.length - 1; i >= 0; i--){ var w = state.words[i]; if(!map[w.id] && !String(w.text || "").trim() && !w.image && !w.answer) state.words.splice(i, 1); }
     amUndo = null; amDone("Undone.");
@@ -4318,14 +4318,26 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       if(!urls.length){ amSay("No speech found. Try a lower silence level, for example 40."); return; }
       if(fid !== state.activeFileId){ amSay("The file was changed while cutting. Nothing was imported."); return; }
       amSnap();
-      var W = state.words, k = 0, first = 0, i;
-      function put(i){ amSet(W[i], { a: urls[k++], m: null }); if(!first) first = i + 1; }
+      var W = state.words, k = 0, first = 0, i, jobs = [];
+      // how many clips a card needs: one per text part when the card was made by merging (first clip -> first part, second clip -> second part ...)
+      function need(w){ var n = w.merge ? mgLanes(w).t.length : 1; return Math.max(1, n); }
+      function put(i){
+        var n = need(W[i]), clips = urls.slice(k, k + n); k += clips.length; if(!first) first = i + 1;
+        if(n > 1 && clips.length > 1) jobs.push({ w: W[i], clips: clips });
+        else { amSet(W[i], { a: clips[0], m: null }); if(W[i].merge){ var g = JSON.parse(JSON.stringify(W[i].merge)); g.s = clips.slice(); g.ks = clips[0]; W[i].merge = g; } }
+      }
       if(mode === "row"){ for(i = startRow - 1; i < W.length && k < urls.length; i++) put(i); }
       else { for(i = 0; i < W.length && k < urls.length; i++) if(!W[i].audio) put(i); }
       var added = 0;
       while(k < urls.length){ var nw = { id: uid(), text: "", image: null, audio: urls[k++] }; if(activeKind() === "qa") nw.answer = ""; W.push(nw); added++; if(!first) first = W.length; }
-      var left = W.filter(function(w){ return !w.audio; }).length;
-      amDone("✅ " + urls.length + " clips imported in order, starting at row " + first + (added ? " · " + added + " new row(s) added" : "") + (left ? " · " + left + " row(s) still without audio" : "") + ".");
+      return Promise.all(jobs.map(function(j){ return mgSound(j.clips).then(function(u){
+        j.w.audio = u; delete j.w.audioMore;
+        var g = JSON.parse(JSON.stringify(j.w.merge)); g.s = j.clips.slice(); g.ks = u; j.w.merge = g;
+      }); })).then(function(){
+        var left = W.filter(function(w){ return !w.audio; }).length;
+        var mg = jobs.length ? " · " + jobs.length + " merged card(s) got one clip per part" : "";
+        amDone("✅ " + urls.length + " clips imported in order, starting at row " + first + (added ? " · " + added + " new row(s) added" : "") + mg + (left ? " · " + left + " row(s) still without audio" : "") + ".");
+      });
     }).catch(function(e){ console.warn(e); amSay(e && e.message ? e.message : "Could not read this audio."); })
       .then(function(){ asBusy = false; try{ ctx.close(); }catch(e){} });
   }
@@ -5251,9 +5263,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       copyBtn.style.display = "none";
       this.textContent = (activeKind() === "qa") ? "Show all cards as text" : "Show all words as text";
     } else {
-      box.value = (activeKind() === "qa")
-        ? state.words.map(function(w){ return w.text + "\n" + (w.answer || ""); }).join("\n")
-        : state.words.map(function(w){ return w.text; }).join("\n\n");
+      var txtLines = [];
+      state.words.forEach(function(w){
+        var parts = [String(w.text || "")];
+        if(activeKind() === "qa") parts.push(String(w.answer || ""));
+        parts.join("\n").split(/\r?\n/).forEach(function(l){ if(l.trim() !== "") txtLines.push(l); });
+      });
+      box.value = txtLines.join("\n\n");   // one empty line between any two lines
       box.style.display = "block";
       copyBtn.style.display = "inline-block";
       this.textContent = "Hide word list";

@@ -1,39 +1,32 @@
-// Steno + TNPSC Drill service worker. Network first, so a new upload shows up; saved copy is used when offline.
-var CACHE = "steno-drill-2026-12-08-1";
+// Steno / TNPSC Trainer service worker
+// Bump CACHE_VERSION on every upload so phones pick up the new index.html.
+const CACHE_VERSION = "steno-v2026-12-14-1";
+const CORE = ["./", "./index.html", "./manifest.webmanifest"];
 
-self.addEventListener("install", function (e) {
+self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) {
-      return Promise.all(["./", "./index.html", "./manifest.webmanifest"].map(function (u) {
-        return c.add(new Request(u, { cache: "reload" })).catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
+    caches.open(CACHE_VERSION).then((c) => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", function (e) {
+self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k.indexOf("steno") === 0 && k !== CACHE; })
-        .map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", function (e) {
-  var req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+// Network first (so a new upload is live at once), cache as the offline fallback.
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || !req.url.startsWith(self.location.origin)) return;
   e.respondWith(
-    fetch(req, { cache: "no-cache" }).then(function (res) {
-      if (res && res.status === 200) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(req, copy); });
-      }
-      return res;
-    }).catch(function () {
-      return caches.match(req).then(function (hit) {
-        return hit || (req.mode === "navigate" ? caches.match("./index.html") : Response.error());
-      });
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE_VERSION).then((c) => c.put(req, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(req).then((r) => r || caches.match("./index.html")))
   );
 });
