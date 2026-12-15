@@ -8650,6 +8650,20 @@ window.stenoReelsState=function(){return {open:R.open,run:R.run,paused:R.paused,
 // Knew-it counts are the same object Game mode uses
 function KC(){if(!window.stenoKnewCounts||typeof window.stenoKnewCounts!=="object")window.stenoKnewCounts={};return window.stenoKnewCounts}
 function saveKC(){sj("stenoGameKnew",KC())}
+var cdT=null;
+function cdStop(){clearTimeout(cdT);cdT=null;var o=document.getElementById("rlCd");if(o)o.remove()}
+function countDown(go){
+  cdStop();var o=document.createElement("div"),n=3;o.id="rlCd";
+  o.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font:900 40vmin system-ui,sans-serif";
+  o.textContent=n;document.body.appendChild(o);
+  cdT=setTimeout(function step(){
+    if(!R.open||!R.run){cdStop();return}
+    if(--n>0){o.textContent=n;cdT=setTimeout(step,1000);return}
+    cdStop();go()},1000)}
+["pointerdown","pointerup","mousedown","mouseup","click","dblclick","auxclick","contextmenu","touchstart","touchend","wheel","keydown","keyup"].forEach(function(ev){
+  window.addEventListener(ev,function(e){
+    if(!cdT)return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();
+    if(ev==="keydown"&&e.key==="Escape"){cdStop();R.chain=false;arm();hud()}},{capture:true,passive:false})});
 // Settings shared with Game mode
 var SHARED=["target","rev","miss","pace","knewNeed","setSize","setRandom","tts"];
 function pullGame(){var o=lj("stenoGameCfg2",null);if(!o||typeof o!=="object")return;
@@ -9964,7 +9978,7 @@ function cardMs(i){
   return Math.max(150,cfg.setTime*1000*wt(its[i])/sum)}
 function arm(){
   stopT();
-  if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||R.rdy||sheetOn()||!R.items[R.idx])return;
+  if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||R.rdy||cdT||sheetOn()||!R.items[R.idx])return;
   if(R.man){if(!R.manWait&&!R.rev[R.idx]&&!trMode())reveal();return}   // tap-through mode: no timers, every card shows its text
   if(timed()){
     // the set audio is loaded first, so the cards and the audio start together
@@ -10056,7 +10070,7 @@ function tapRight(){
   tapKnew()}
 // ---- timer: ready to start, run again, mouse wheel changes the time ----
 function readyOn(){return !!(R.open&&R.run&&R.rdy&&!D.on&&!ED.on&&!SV.on&&!SPL.on&&!sheetOn()&&!(A().cropOpen&&A().cropOpen()))}
-function readyShow(msg){showEnd('<div style="font-size:54px">▶</div>Ready to start<small>'+msg+'</small>')}
+function readyShow(msg){showEnd('<div style="font-size:54px">▶</div>Click to start<small>'+msg+'</small>')}
 function readyStart(){
   if(!R.rdy)return;R.rdy=false;hideEnd();R.rKnew=R.rMiss=0;
   if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish()}
@@ -10105,8 +10119,11 @@ function allToggle(){
   if(!R.open||!R.run||sheetOn())return;
   if(R.chain){R.chain=false;hud();toast("All sets OFF",1300);return}
   R.chain=true;R.rKnew=R.rMiss=0;tapStop();
-  if(!pass(R.fi,0,0,null)){finish();return}
-  toast("▶ All sets · starting from Set 1",1600)}
+  hud();
+  countDown(function(){
+    if(R.tapOnly){R.flow=true;R.sw={acc:0,at:Date.now(),n:0}}
+    if(!pass(R.fi,0,0,null)){finish();return}
+    toast("▶ All sets · starting from Set 1",1600)})}
 // one click / tap does its job after a short wait; a second one inside that time means pause / resume
 function oneOrTwo(single,dbl){
   if(R.clkT){clearTimeout(R.clkT);R.clkT=null;(dbl||togglePause)();return}
@@ -10118,7 +10135,7 @@ function toggleTimer(){
   R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;
   if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
   saveCfg();R.modes=modeOrder();
-  if(R.open&&R.run&&!sheetOn()){clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;if(!pass(R.fi,R.si,0,null))finish()}else hud();
+  if(R.open&&R.run&&!sheetOn()){clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;if(timed()){R.mi=0;timerReady()}else if(!pass(R.fi,R.si,0,null))finish()}else hud();
   toast(timed()?"⏱ Timer ON · "+fmtDur(cfg.setTime)+" for the set":"⏱ Timer OFF",1500)}
 
 // ---------- Set audio: one clip per set, played at the speed that makes it last exactly the set time ----------
@@ -10421,7 +10438,8 @@ function prevRound(){
   if(!pass(n.fi,n.si,n.mi,null))finish()}
 function restartSet(){
   if(!R.open||!R.run||sheetOn())return;
-  clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;
+  clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;R.sw=null;
+  if(R.chain)R.tk={};else if(R.tk)delete R.tk[R.fl[R.fi]+"|"+R.si];
   if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish()}
 function judge(res,i,force){
   if(!R.run||D.on||ED.on||R.paused)return;i=i==null?R.idx:i;var it=R.items[i];if(!it||R.jud[i]){if(force&&it&&i===R.idx)go(1);return}
