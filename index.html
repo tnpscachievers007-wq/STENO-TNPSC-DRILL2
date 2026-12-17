@@ -9387,6 +9387,7 @@ function openSheet(mode){
   if(stS)h+='<div class="rl-row"><label>When the timer ends</label><div class="rl-chips">'+chip("afterSet","tap","👆 Tap through the cards",cfg.afterSet==="tap")+chip("afterSet","repeat","🔁 Run the timer again",cfg.afterSet==="repeat")+chip("afterSet","next","⏭ Next set",cfg.afterSet==="next")+'</div></div>';
   if(live&&stS)h+='<div class="rl-row"><label>🎬 Video of the timer run (exactly as long as the timer)</label><button type="button" class="rl-go sec" id="rlVid">🎬 Video of this set</button><button type="button" class="rl-go sec" id="rlVidAll">⬇ All sets + Combined</button></div>';
   if(!(cfg.revStay>0))cfg.revStay=3;
+  h+='<div class="rl-row"><label>⏱ Last time box (bottom right)</label><div class="rl-chips">'+chip("lastBox","1","ON",cfg.lastBox!==false)+chip("lastBox","0","OFF",cfg.lastBox===false)+'</div></div>';
   h+='<div class="rl-row"><label>👁 Tap through · text first, a click shows the picture</label><div class="rl-chips">'+chip("tapRev","1","ON",!!cfg.tapRev)+chip("tapRev","0","OFF",!cfg.tapRev)+'</div></div>';
   h+=num("revStay","👁 Picture stays for (seconds) before the next card",1);
   h+=num("rev","Auto-reveal (s)",1);
@@ -9418,6 +9419,7 @@ function openSheet(mode){
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
     else if(g==="tapRev")cfg.tapRev=v==="1";
+    else if(g==="lastBox"){cfg.lastBox=v==="1";if(!cfg.lastBox&&$("rlTime"))$("rlTime").classList.remove("on")}
     else if(g==="afterSet"){cfg.afterSet=v;if(v!=="tap")R.tapOnly=false}
     else if(g==="setTime"){cfg.setTime=+v;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder()}
     else if(g==="r3On")cfg.r3On=v==="1";
@@ -10087,7 +10089,7 @@ function timerReady(){
   readyShow("⏱ "+fmtDur(cfg.setTime)+" for the set · click or tap anywhere");hud()}
 function tapFinish(at){
   var sw=R.sw;if(!sw)return;var ms=sw.acc+(sw.at?Math.max(0,at-sw.at):0),n=sw.n+R.items.length,lab=setLabel(),b=$("rlTime");R.sw=null;
-  if(b){b.innerHTML="⏱ "+fmtSw(ms)+"<small>"+lab+" · "+n+" cards</small>";b.classList.add("on")}
+  if(b){b.innerHTML="⏱ "+fmtSw(ms)+"<small>"+lab+" · "+n+" cards</small>";b.classList.toggle("on",cfg.lastBox!==false)}
   tapStop();R.manWait=true;
   showEnd('<div style="font-size:54px">✅</div>'+lab+' done<b>'+fmtSw(ms)+'</b><small>'+n+' cards · click or tap to start again</small>');hud()}
 function manualNext(d,at){
