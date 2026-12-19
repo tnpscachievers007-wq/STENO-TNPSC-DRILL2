@@ -9487,7 +9487,7 @@ function pass(fi,si,mi,only,st){
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
       else{if(R.rKnew+R.rMiss>0)R.hist.push({k:R.rKnew,m:R.rMiss});R.rKnew=R.rMiss=0}
       var prevFile=R.fileName,quiet=R.quiet;R.quiet=false;
-      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.cAudAt=null;R.all=all;if(!only){R.dpb=null;R.caRt=null;R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
+      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.cAudAt=null;R.caFin=null;R.all=all;if(!only){R.dpb=null;R.caRt=null;R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
       R.missIds=st?st.miss.filter(function(id){return all.some(function(x){return x.id===id})}):[];
       R.judIds=all.filter(function(x){return skip.indexOf(x.id)>=0}).map(function(x){return x.id});
       R.pre=all.length-rest.length;
@@ -9567,6 +9567,9 @@ function readSides(list,force){
   var a=A();if(!a)return false;
   var q=list.filter(function(p){return p&&p.side&&(p.side.u.length||(p.side.t&&(p.ans||force||cfg.tts)))});
   if(!q.length)return false;
+  var rk=R.idx+"|"+q.map(function(p){return p.side.u.join(",")+"~"+(p.side.t||"")}).join("#");
+  if(!force&&R.rsKey===rk&&Date.now()-(R.rsAt||0)<1800&&a.reading&&a.reading())return true;   // the same card sound is already playing: do not restart it
+  R.rsKey=rk;R.rsAt=Date.now();
   silence();var tok=R.sq,i=0;
   (function next(){if(tok!==R.sq)return;var p=q[i++].side,t0=Date.now(),rec=p.u.length>0;
     R.sqMore=i<q.length;
@@ -10011,7 +10014,7 @@ function ttSchedule(){   // text first: the picture is revealed after the card's
   if(cfg.tfMode!=="sec"&&hasAud){if(R.caIdx===R.idx&&R.caDone)reveal();return}   // the end of the sound reveals it
   var ms=Math.max(0,(cfg.tfSec>0?cfg.tfSec:3)*1000-cardActive());fire("tr",reveal,ms)}
 function cardActive(){return (R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0)}
-function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive();ttAudEnd()}
+function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive();var fi=R.items[R.caIdx];if(fi)R.caFin=fi.id;ttAudEnd()}
 function defCardMs(it){
   var full=(R.base&&R.base.length)?R.base:(R.items||[]);
   function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
@@ -10342,6 +10345,7 @@ function cAudPreload(){
     var jb=jobs[k];audDetect(jb.u).then(function(o){if(R.cAuTok!==tok)return;(R.cAu[jb.id]=R.cAu[jb.id]||[])[jb.j]=o;nx(k+1)})})(0)}
 function cAudStart(idx){
   var it=R.items[idx],list=playList(it);
+  if(it&&R.caFin===it.id&&R.caDone)return;   // this card's clip already played to its end: never start it again
   if(!R.cardAud||!list.length){cAudStop();return}
   if(R.caEl&&R.caIdx===idx){audSyncSoon();return}   // same card carrying on after a pause: the clip carries on from the same second
   cAudStop();R.caSaid=false;R.caIdx=idx;R.caList=list;R.caDone=false;cAudLoad(0)}
@@ -10359,7 +10363,7 @@ function cAudLoad(k){
 function cAudAdv(a){clearInterval(R.caT);if(R.caEl!==a)return;
   if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else{R.caDone=true;audEnded();var t=lateText(R.items[R.caIdx]);if(t&&!R.caSaid&&!R.paused){R.caSaid=true;var b=A();if(b)b.speak(t)}}}
 function cAudPlay(){
-  var a=R.caEl;if(!a||!R.caOk)return;
+  var a=R.caEl;if(!a||!R.caOk||R.caDone)return;
   var it=R.items[R.caIdx],arr=(it&&R.cAu&&R.cAu[it.id])||[],k=R.caK,end=effOf(arr[k],R.caDur),later=0,j;
   for(j=k+1;j<(R.caList||[]).length;j++)later+=effOf(arr[j],0);
   var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
