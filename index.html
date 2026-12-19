@@ -8888,7 +8888,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;$("rlTim").onclick=function(){if(Date.now()-tmLP<700)return;toggleTimer()};tmBind();$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;$("rlTR").onclick=function(){cfg.tapRev=!cfg.tapRev;saveCfg();hud();toast(cfg.tapRev?"👁 Text first ON · click shows the picture for "+revStay()+" s":"👁 Text first OFF",1800);if(R.run&&R.man&&!R.manWait)showCard(R.idx)};
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=function(){if(Date.now()-tmLP<700)return;toggleTimer()};tmBind();$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;$("rlTR").onclick=function(){cfg.tapRev=!cfg.tapRev;saveCfg();try{var fd=$("rlFeed");[].forEach.call(fd.children,function(x){delete x.dataset.b;x.innerHTML=""});fillWindow()}catch(e){}hud();toast(cfg.tapRev?"👁 Text first ON · click shows the picture for "+revStay()+" s":"👁 Text first OFF",1800);if(R.run&&R.man&&!R.manWait)showCard(R.idx)};
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -9387,6 +9387,9 @@ function openSheet(mode){
   if(!(cfg.revStay>0))cfg.revStay=3;
   h+='<div class="rl-row"><label>⏱ Last time box (bottom right)</label><div class="rl-chips">'+chip("lastBox","1","ON",cfg.lastBox!==false)+chip("lastBox","0","OFF",cfg.lastBox===false)+'</div></div>';
   h+='<div class="rl-row"><label>👁 Tap through · text first, a click shows the picture</label><div class="rl-chips">'+chip("tapRev","1","ON",!!cfg.tapRev)+chip("tapRev","0","OFF",!cfg.tapRev)+'</div></div>';
+  if(!(cfg.tfSec>0))cfg.tfSec=3;
+  h+='<div class="rl-row"><label>⏱ Timer ON + 👁 Text first · show the picture</label><div class="rl-chips">'+chip("tfMode","audio","🔊 After the sound ends",cfg.tfMode!=="sec")+chip("tfMode","sec","⏱ After some seconds",cfg.tfMode==="sec")+'</div></div>';
+  h+=num("tfSec","⏱ Seconds before the picture shows (used for 'After some seconds', and for cards with no sound)",1);
   h+=num("revStay","👁 Picture stays for (seconds) before the next card",1);
   h+=num("rev","Auto-reveal (s)",1);
   if(!(cfg.defTime>0))cfg.defTime=60;
@@ -9530,7 +9533,7 @@ function slideHTML(i){
   if(i>=R.items.length)return endHTML();
   var it=R.items[i],c=it.c,qa=c.qa,s2w=it.dir==="s2w",front,back;
   if(qa){front='<div class="rl-q">'+esc(s2w?c.text:c.answer)+'</div>';back='<div class="rl-a">'+esc(s2w?c.answer:c.text)+'</div>'}
-  else if(s2w&&!trMode()){front='<div class="rl-img"><img alt="stroke" src="'+esc(c.image)+'"></div>';back='<div class="rl-a">'+esc(c.text)+'</div>'}
+  else if(s2w&&!trMode()&&!ttMode()){front='<div class="rl-img"><img alt="stroke" src="'+esc(c.image)+'"></div>';back='<div class="rl-a">'+esc(c.text)+'</div>'}
   else{front='<div class="rl-q">'+esc(c.text)+'</div>';back=c.image?'<div class="rl-a ph"><img alt="stroke" src="'+esc(c.image)+'"></div>':'<div class="rl-a">—</div>'}
   return '<div class="rl-media">'+front+back+'</div>'}
 function fillWindow(){
@@ -10001,8 +10004,14 @@ function defRate(it,arr){
   for(j=0;j<L.length;j++)full+=effOf(arr&&arr[j],0);if(!(full>0))return 0;
   var keep=lt?Math.min(slot*.5,.4+lt.length/13):0,avail=Math.max(.15,slot-.12-keep);
   return R.caRt[it.id]=Math.min(4,Math.max(1,full/avail))}
+function ttMode(){return !!(timed()&&cfg.tapRev&&!R.man)}   // timer ON + Text first ON
+function ttAudEnd(){if(ttMode()&&R.caIdx===R.idx&&cfg.tfMode!=="sec")reveal()}
+function ttSchedule(){   // text first: the picture is revealed after the card's sound ends, or after the chosen seconds
+  if(R.rev[R.idx])return;var it=R.items[R.idx],hasAud=!!(R.cardAud&&it&&playList(it).length);
+  if(cfg.tfMode!=="sec"&&hasAud){if(R.caIdx===R.idx&&R.caDone)reveal();return}   // the end of the sound reveals it
+  var ms=Math.max(0,(cfg.tfSec>0?cfg.tfSec:3)*1000-cardActive());fire("tr",reveal,ms)}
 function cardActive(){return (R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0)}
-function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive()}
+function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive();ttAudEnd()}
 function defCardMs(it){
   var full=(R.base&&R.base.length)?R.base:(R.items||[]);
   function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
@@ -10025,7 +10034,7 @@ function arm(){
       var debt=(R.tcDebt||0)+gap;left=Math.max(120,per-debt);R.tcDebt=Math.max(0,debt-(per-left));R.lastEnd=0}
     var cit=R.items[R.idx];if(!cit||R.cId!==cit.id){R.cId=cit&&cit.id;R.cAcc=0;R.cAudAt=null}R.cT0=Date.now();
     R.tcIdx=R.idx;R.tcPer=per;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;R.tcSched=Date.now()+left;
-    if(!R.rev[R.idx])reveal();
+    if(ttMode())ttSchedule();else if(!R.rev[R.idx])reveal();
     tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
     fire("tm",function(){var nw=Date.now();if(nw>R.tcSched)R.tcDebt=(R.tcDebt||0)+(nw-R.tcSched);R.lastEnd=nw;
       if(R.idx>=R.items.length-1&&timedRoundEnd())return;
