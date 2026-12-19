@@ -9391,7 +9391,7 @@ function openSheet(mode){
   h+=num("rev","Auto-reveal (s)",1);
   if(!(cfg.defTime>0))cfg.defTime=60;
   h+=num("defTime","⏱ Default timer (seconds) · the first choice when you long-press the Timer button",1);
-  h+='<div class="rl-row"><label>⚡ Timer ON · Knew it counts only if clicked faster than the card\'s time at the default timer (slower = missed, comes again)</label><div class="rl-chips">'+chip("knewFast","1","ON",!!cfg.knewFast)+chip("knewFast","0","OFF",!cfg.knewFast)+'</div></div>';
+  h+='<div class="rl-row"><label>⚡ Timer ON · Knew it counts only if clicked faster than the card\'s time at the default timer, counted from when its audio ends (slower = missed, comes again). The audio plays at the default timer\'s speed</label><div class="rl-chips">'+chip("knewFast","1","ON",!!cfg.knewFast)+chip("knewFast","0","OFF",!cfg.knewFast)+'</div></div>';
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
   h+='<div class="rl-row"><label>Round 3 per set (Word \u2192 Stroke again, with its own auto-miss)</label><div class="rl-chips">'+chip("r3On","1","ON",cfg.r3On)+chip("r3On","0","OFF",!cfg.r3On)+'</div></div>';
@@ -9484,7 +9484,7 @@ function pass(fi,si,mi,only,st){
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
       else{if(R.rKnew+R.rMiss>0)R.hist.push({k:R.rKnew,m:R.rMiss});R.rKnew=R.rMiss=0}
       var prevFile=R.fileName,quiet=R.quiet;R.quiet=false;
-      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.all=all;if(!only){R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
+      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.cAudAt=null;R.all=all;if(!only){R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
       R.missIds=st?st.miss.filter(function(id){return all.some(function(x){return x.id===id})}):[];
       R.judIds=all.filter(function(x){return skip.indexOf(x.id)>=0}).map(function(x){return x.id});
       R.pre=all.length-rest.length;
@@ -9990,6 +9990,8 @@ function timedRoundEnd(){
   if(!again.length)return false;
   clearTimeout(R.nxT);R.rKnew=R.rMiss=0;toast("🔁 "+again.length+" card"+(again.length===1?"":"s")+" to go again",1400);
   return !!pass(R.fi,R.si,R.mi,again)}
+function cardActive(){return (R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0)}
+function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive()}
 function defCardMs(it){
   var full=(R.base&&R.base.length)?R.base:(R.items||[]);
   function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
@@ -10010,7 +10012,7 @@ function arm(){
     else{   // new card: take back the time lost so far (scrolling, waiting for a voice) so the whole set lasts exactly the set time
       var gap=R.lastEnd?Date.now()-R.lastEnd:0;if(gap<0||gap>1500)gap=0;
       var debt=(R.tcDebt||0)+gap;left=Math.max(120,per-debt);R.tcDebt=Math.max(0,debt-(per-left));R.lastEnd=0}
-    var cit=R.items[R.idx];if(!cit||R.cId!==cit.id){R.cId=cit&&cit.id;R.cAcc=0}R.cT0=Date.now();
+    var cit=R.items[R.idx];if(!cit||R.cId!==cit.id){R.cId=cit&&cit.id;R.cAcc=0;R.cAudAt=null}R.cT0=Date.now();
     R.tcIdx=R.idx;R.tcPer=per;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;R.tcSched=Date.now()+left;
     if(!R.rev[R.idx])reveal();
     tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
@@ -10255,7 +10257,7 @@ function audPrep(){
     function fin(eff,stopAt,kind){   // eff = seconds of sound that will really play
       if(R.audEl!==a)return;
       a.__end=stopAt||0;
-      var r=eff/cfg.setTime,c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
+      var r=eff/((cfg.knewFast&&timed())?defTime():cfg.setTime),c=Math.min(4,Math.max(.25,r));a.playbackRate=c;R.audOk=true;   // 2 min clip in a 1 min set = 2x speed
       if(Math.abs(c-r)>.001)toast("This clip needs "+r.toFixed(2)+"x speed, limited to "+c+"x",3800);
       audSyncSoon()}
     function go(o){
@@ -10335,12 +10337,14 @@ function cAudLoad(k){
   a.onerror=function(){if(R.caEl===a)cAudAdv(a)};
   a.src=R.caList[k];try{a.load()}catch(e){}}
 function cAudAdv(a){clearInterval(R.caT);if(R.caEl!==a)return;
-  if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else{R.caDone=true;var t=lateText(R.items[R.caIdx]);if(t&&!R.caSaid&&!R.paused){R.caSaid=true;var b=A();if(b)b.speak(t)}}}
+  if(R.caList&&R.caK+1<R.caList.length&&!(R.tcSched&&Date.now()>=R.tcSched))cAudLoad(R.caK+1);else{R.caDone=true;audEnded();var t=lateText(R.items[R.caIdx]);if(t&&!R.caSaid&&!R.paused){R.caSaid=true;var b=A();if(b)b.speak(t)}}}
 function cAudPlay(){
   var a=R.caEl;if(!a||!R.caOk)return;
   var it=R.items[R.caIdx],arr=(it&&R.cAu&&R.cAu[it.id])||[],k=R.caK,end=effOf(arr[k],R.caDur),later=0,j;
   for(j=k+1;j<(R.caList||[]).length;j++)later+=effOf(arr[j],0);
-  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
+  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000;
+  if(cfg.knewFast&&it&&defCardMs(it)>0)left=Math.max(0,defCardMs(it)/1000-cardActive());   // Knew-it limit ON: the clip fits the default timer's time for this card
+  var keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
   var need=rem/avail,rate=Math.min(4,Math.max(1,need));
   try{a.playbackRate=rate}catch(e){}
   if(need>4.05&&R.caWarn&&!R.caWarn[R.caIdx]){R.caWarn[R.caIdx]=1;toast("Card "+(R.caIdx+1)+": audio needs "+need.toFixed(1)+"x speed, limited to 4x. The rest is cut when the card's time ends",3600)}
@@ -10348,7 +10352,7 @@ function cAudPlay(){
   clearInterval(R.caT);
   R.caT=setInterval(function(){
     if(R.caEl!==a){clearInterval(R.caT);return}
-    if(R.tcSched&&Date.now()>=R.tcSched){try{a.pause()}catch(e){}R.caDone=true;clearInterval(R.caT);return}
+    if(R.tcSched&&Date.now()>=R.tcSched){try{a.pause()}catch(e){}R.caDone=true;audEnded();clearInterval(R.caT);return}
     if(a.currentTime>=end-.03){try{a.pause()}catch(e){}cAudAdv(a)}},40);
   if(p&&p.catch)p.catch(function(){if(R.caEl===a)toast("Tap the screen to start the audio",2600)})}
 function audSyncSoon(){clearTimeout(R.audS);R.audS=setTimeout(audSync,30)}
@@ -10497,7 +10501,8 @@ function restartSet(){
 function judge(res,i,force){
   if(!R.run||D.on||ED.on||R.paused)return;i=i==null?R.idx:i;var it=R.items[i];if(!it||R.jud[i]){if(force&&it&&i===R.idx)go(1);return}
   if(res==="knew"&&timed()&&cfg.knewFast&&it.id===R.cId){
-    var el=(R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0),lim=defCardMs(it);
+    var el=cardActive(),lim=defCardMs(it);
+    if(R.cardAud&&playList(it).length){if(R.caIdx===R.idx&&!R.caDone)el=0;else if(R.cAudAt!=null)el=Math.max(0,el-R.cAudAt)}   // the time starts when the audio ends
     if(lim>0&&el>=lim){res="missed";toast("🐢 "+(el/1000).toFixed(1)+" s · limit "+(lim/1000).toFixed(1)+" s · counts as missed",1800)}}
   (R.undo=R.undo||[]).push({i:i,res:res,id:it.id,dir:it.dir,prevLast:it.c.last[it.dir],kc:KC()[it.id],had:R.missIds.indexOf(it.id)>=0,knew:R.knew,rKnew:R.rKnew,missed:R.missed,rMiss:R.rMiss,combo:R.combo,maxCombo:R.maxCombo,score:R.score,rev:R.rev[i]||0});if(R.undo.length>60)R.undo.shift();
   R.jud[i]=res;R.judIds.push(it.id);stopT();
