@@ -10164,29 +10164,26 @@ function applyTime(nt){
 function tmMenuClose(){var m=$("rlTmMenu");if(m)m.remove()}
 function tmPick(v){tmMenuClose();if(timed())applyTime(v);else{cfg.setTimeLast=v;saveCfg();toggleTimer()}}
 function tmMenu(){
-  tmMenuClose();var b=$("rlTim"),root=$("rlRoot");if(!b||!root)return;
-  var m=document.createElement("div"),br=b.getBoundingClientRect(),rr=root.getBoundingClientRect();m.id="rlTmMenu";
-  m.style.cssText="position:absolute;z-index:40;display:flex;flex-wrap:wrap;gap:6px;max-width:min(92vw,340px);padding:8px;border-radius:12px;background:#151922;border:1px solid #3dffa0;box-shadow:0 6px 24px #000a;top:"+Math.round(br.bottom-rr.top+6)+"px;left:"+Math.max(6,Math.min(Math.round(br.left-rr.left),Math.round(rr.width-300)))+"px";
+  tmMenuClose();var root=$("rlRoot");if(!root)return;
+  // a centred panel inside the reels screen: it follows the screen in portrait, landscape and rotated mode
+  var m=document.createElement("div"),p=document.createElement("div");m.id="rlTmMenu";
+  m.style.cssText="position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)";
+  p.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;box-sizing:border-box;max-width:92%;max-height:92%;overflow:auto;padding:12px;border-radius:14px;background:#151922;border:1px solid #3dffa0;box-shadow:0 6px 24px #000a";
   [[defTime(),"★ Default · "+fmtDur(defTime())],[60,"1 min"],[120,"2 min"],[180,"3 min"],[240,"4 min"],[300,"5 min"]].forEach(function(o){
     var x=document.createElement("button");x.type="button";x.textContent=o[1];
-    x.style.cssText="padding:9px 14px;border-radius:10px;border:1px solid #fff4;background:"+(timed()&&cfg.setTime===o[0]?"#1fbf75":"#262c3a")+";color:#fff;font:700 15px system-ui,sans-serif";
-    x.onclick=function(e){e.stopPropagation();tmPick(o[0])};m.appendChild(x)});
-  root.appendChild(m);
-  setTimeout(function(){document.addEventListener("pointerdown",function f(e){if(m.contains(e.target))return;document.removeEventListener("pointerdown",f,true);tmMenuClose()},true)},0)}
+    x.style.cssText="padding:10px 16px;border-radius:10px;border:1px solid #fff4;background:"+(timed()&&cfg.setTime===o[0]?"#1fbf75":"#262c3a")+";color:#fff;font:700 15px system-ui,sans-serif";
+    x.onclick=function(e){e.stopPropagation();tmPick(o[0])};p.appendChild(x)});
+  m.appendChild(p);m.onclick=function(e){if(e.target===m)tmMenuClose()};
+  ["pointerdown","pointerup","touchstart","touchend","wheel"].forEach(function(ev){m.addEventListener(ev,function(e){e.stopPropagation()},{passive:true})});
+  root.appendChild(m)}
 function tmBind(){
   var b=$("rlTim"),t=null,x0=0,y0=0;if(!b)return;
-  b.style.cssText+=";-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent";
-  function arm1(x,y){clearTimeout(t);x0=x;y0=y;t=setTimeout(function(){t=null;tmLP=Date.now();tmMenu()},450)}
-  function off(){clearTimeout(t);t=null}
-  // phone: touch events (a small finger movement does not cancel the long press)
-  b.addEventListener("touchstart",function(e){var p=e.touches[0];arm1(p.clientX,p.clientY)},{passive:true});
-  b.addEventListener("touchmove",function(e){var p=e.touches[0];if(Math.abs(p.clientX-x0)+Math.abs(p.clientY-y0)>14)off()},{passive:true});
-  b.addEventListener("touchend",function(e){off();if(Date.now()-tmLP<700&&e.cancelable)e.preventDefault()},{passive:false});
-  b.addEventListener("touchcancel",function(){if(t)off()});
-  // mouse: hold the button
-  b.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;arm1(e.clientX,e.clientY)});
-  ["pointerup","pointerleave"].forEach(function(ev){b.addEventListener(ev,function(e){if(e.pointerType!=="touch")off()})});
-  b.addEventListener("contextmenu",function(e){e.preventDefault();off();if(Date.now()-tmLP>700){tmLP=Date.now();tmMenu()}})}
+  b.style.webkitTouchCallout="none";b.style.webkitUserSelect="none";b.style.userSelect="none";
+  b.addEventListener("pointerdown",function(e){x0=e.clientX;y0=e.clientY;clearTimeout(t);t=setTimeout(function(){tmLP=Date.now();tmMenu()},500)});
+  b.addEventListener("pointermove",function(e){if(t&&Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>14){clearTimeout(t);t=null}});
+  ["pointerup","pointerleave"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(t);t=null})});
+  b.addEventListener("pointercancel",function(e){if(e.pointerType==="mouse"){clearTimeout(t);t=null}});   // on a phone the browser may cancel a long touch in landscape: keep waiting
+  b.addEventListener("contextmenu",function(e){e.preventDefault();clearTimeout(t);t=null;tmLP=Date.now();tmMenu()})}
 function toggleTimer(){
   R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;
   if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
