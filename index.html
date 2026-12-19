@@ -10174,10 +10174,19 @@ function tmMenu(){
   root.appendChild(m);
   setTimeout(function(){document.addEventListener("pointerdown",function f(e){if(m.contains(e.target))return;document.removeEventListener("pointerdown",f,true);tmMenuClose()},true)},0)}
 function tmBind(){
-  var b=$("rlTim"),t=null;if(!b)return;
-  b.addEventListener("pointerdown",function(){clearTimeout(t);t=setTimeout(function(){tmLP=Date.now();tmMenu()},500)});
-  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(t)})});
-  b.addEventListener("contextmenu",function(e){e.preventDefault();clearTimeout(t);tmLP=Date.now();tmMenu()})}
+  var b=$("rlTim"),t=null,x0=0,y0=0;if(!b)return;
+  b.style.cssText+=";-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent";
+  function arm1(x,y){clearTimeout(t);x0=x;y0=y;t=setTimeout(function(){t=null;tmLP=Date.now();tmMenu()},450)}
+  function off(){clearTimeout(t);t=null}
+  // phone: touch events (a small finger movement does not cancel the long press)
+  b.addEventListener("touchstart",function(e){var p=e.touches[0];arm1(p.clientX,p.clientY)},{passive:true});
+  b.addEventListener("touchmove",function(e){var p=e.touches[0];if(Math.abs(p.clientX-x0)+Math.abs(p.clientY-y0)>14)off()},{passive:true});
+  b.addEventListener("touchend",function(e){off();if(Date.now()-tmLP<700&&e.cancelable)e.preventDefault()},{passive:false});
+  b.addEventListener("touchcancel",function(){if(t)off()});
+  // mouse: hold the button
+  b.addEventListener("pointerdown",function(e){if(e.pointerType==="touch")return;arm1(e.clientX,e.clientY)});
+  ["pointerup","pointerleave"].forEach(function(ev){b.addEventListener(ev,function(e){if(e.pointerType!=="touch")off()})});
+  b.addEventListener("contextmenu",function(e){e.preventDefault();off();if(Date.now()-tmLP>700){tmLP=Date.now();tmMenu()}})}
 function toggleTimer(){
   R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;
   if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
