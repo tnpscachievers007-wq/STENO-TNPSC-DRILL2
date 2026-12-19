@@ -9480,7 +9480,10 @@ function pass(fi,si,mi,only,st){
   if(mi>=R.modes.length)mi=0;
   /* each mode keeps its own remembered auto-miss time, so nothing is reset here */   // every new round starts with the default auto-miss time
   while(lim-->0){
-    fi=fi%n;var fid=R.fl[fi],sets=getSets(fid);if(si>=sets.length)si=0;
+    fi=fi%n;var fid=R.fl[fi],sets=getSets(fid);if(R.chain&&sets.length>1)sets=[[].concat.apply([],sets)];   // All sets ON: every card of the file is one single set
+    var orig=getSets(fid);
+    if(!only){R.setW=null;if(R.chain&&orig.length>1){R.setW={};orig.forEach(function(os){var xs=mkItems(fid,R.modes[mi],os),sm=0;xs.forEach(function(x){sm+=cWt(x)});xs.forEach(function(x){R.setW[x.id]=sm})})}}
+    if(si>=sets.length)si=0;
     var its=only||tkFilter(fid,si,mkItems(fid,R.modes[mi],sets[si]||[]));
     if(its.length){
       var all=its.slice(),skip=st?st.skip:[],rest=its.filter(function(x){return skip.indexOf(x.id)<0});
@@ -9988,6 +9991,7 @@ function cardMs(i){
   if(!R.retry){var pl=cardPlan();if(pl&&pl[i]>0)return Math.max(150,pl[i])}
   else if(R.pb&&R.pb.T>0&&R.pb.ms[it.id]>0)return Math.max(150,R.pb.ms[it.id]*cfg.setTime/R.pb.T);   // same time as in round 1 (scaled only if the timer was changed)
   function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+  var sw=R.setW&&R.setW[it.id];if(sw>0)return Math.max(150,cfg.setTime*1000*wt(it)/sw);   // All sets: same time per card as in its own set
   var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
   return Math.max(150,cfg.setTime*1000*wt(it)/sum)}
 function timedRoundEnd(){
@@ -10019,6 +10023,7 @@ function defCardMs(it){
   var full=(R.base&&R.base.length)?R.base:(R.items||[]);
   function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
   var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
+  var sw=R.setW&&R.setW[it.id];if(sw>0)return defTime()*1000*wt(it)/sw;
   return sum?defTime()*1000*wt(it)/sum:0}
 function arm(){
   stopT();
@@ -10169,7 +10174,7 @@ function allToggle(){
   countDown(function(){
     if(R.tapOnly){R.flow=true;R.sw={acc:0,at:Date.now(),n:0}}
     if(!pass(R.fi,0,0,null)){finish();return}
-    toast("▶ All sets · starting from Set 1",1600)})}
+    toast("▶ All sets · every card of the file as one set",1800)})}
 // one click / tap does its job after a short wait; a second one inside that time means pause / resume
 function oneOrTwo(single,dbl){
   if(R.clkT){clearTimeout(R.clkT);R.clkT=null;(dbl||togglePause)();return}
@@ -10317,11 +10322,12 @@ function cardPlan(){
   var tot=cfg.setTime*1000,sum=0,k,w=[],base=[],need=[],floor=[],S=0,D=0;
   for(k=0;k<n;k++){w[k]=cWt(its[k]);sum+=w[k]}
   for(k=0;k<n;k++){
-    base[k]=tot*w[k]/sum;
+    base[k]=(R.setW&&R.setW[its[k].id]>0)?cfg.setTime*1000*w[k]/R.setW[its[k].id]:tot*w[k]/sum;
     var arr=R.cAu&&R.cAu[its[k].id],tt=0;playList(its[k]).forEach(function(u,j){tt+=effOf(arr&&arr[j],0)});
     need[k]=tt>0?tt*1000/CA_RATE+120:0;   // all clips of the card together
     floor[k]=need[k]>0?need[k]:base[k]*.5;
     S+=Math.max(0,base[k]-floor[k]);D+=Math.max(0,need[k]-base[k])}
+  if(R.setW){tot=0;for(k=0;k<n;k++)tot+=base[k]}   // All sets: the total is every set's time added
   var ms=[];
   if(D<=0)ms=base;
   else if(D<=S){for(k=0;k<n;k++)ms[k]=need[k]>base[k]?need[k]:base[k]-Math.max(0,base[k]-floor[k])*D/S}
@@ -10551,7 +10557,7 @@ function hud(){
   var n=0;try{n=A().todayCards()}catch(e){}$("rlToday").textContent="Today "+n;
   $("rlScore").textContent="⭐ "+R.score;$("rlCombo").textContent=R.combo>=2?"🔥 x"+R.combo:"";
   $("rlKnewPill").textContent="✓ Knew "+R.rKnew+" / "+rt;$("rlCardPill").textContent="Card "+cur+" / "+rt;
-  $("rlSetPill").textContent="🎯 SET "+(R.si+1)+" / "+Math.max(1,(R.sets||[]).length);
+  $("rlSetPill").textContent=R.chain?"🎯 ALL SETS · ONE SET":"🎯 SET "+(R.si+1)+" / "+Math.max(1,(R.sets||[]).length);
   var tbn=$("rlTim");if(tbn){tbn.textContent=timed()?"⏱ Timer ON · "+fmtDur(cfg.setTime):"⏱ Timer OFF";tbn.classList.toggle("on",timed())}
   var fT=$("rlAfT"),fA=$("rlAll");if(fT)fT.classList.toggle("on",!!R.tapOnly||cfg.afterSet==="tap");var fR=$("rlTR");if(fR)fR.classList.toggle("on",!!cfg.tapRev);if(fA)fA.classList.toggle("on",!!R.chain);
   var sp=$("rlStat");if(sp){sp.classList.toggle("on",!!R.run);sp.innerHTML=(R.retry?"Retry \u00b7 ":"")+"Knew <b>"+R.rKnew+"</b> / "+rt+" \u00b7 Card <b>"+cur+"</b> / "+rt+" \u00b7 Set <b>"+(R.si+1)+"</b> / "+Math.max(1,(R.sets||[]).length)}
