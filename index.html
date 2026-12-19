@@ -8888,7 +8888,7 @@ function boot(){
     box.onclick=function(e){var b=e.target.closest?e.target.closest("button[data-w]"):null;if(!b)return;var w=+b.getAttribute("data-w");if(D.on&&D.wpm===w){dictStop(true);return}dictStart(w)}})();
   function bump(d){if(D.on){bumpD(d*2);return}cfg.img=Math.min(250,Math.max(20,Math.round(cfg.img/10)*10+d));saveCfg();vars();toast("Stroke size "+cfg.img+"%",900)}
   $("rlImgM").onclick=function(){bump(-10)};$("rlImgP").onclick=function(){bump(10)};
-  $("rlSet").onclick=svOpen;$("rlTim").onclick=toggleTimer;$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;$("rlTR").onclick=function(){cfg.tapRev=!cfg.tapRev;saveCfg();hud();toast(cfg.tapRev?"👁 Text first ON · click shows the picture for "+revStay()+" s":"👁 Text first OFF",1800);if(R.run&&R.man&&!R.manWait)showCard(R.idx)};
+  $("rlSet").onclick=svOpen;$("rlTim").onclick=function(){if(Date.now()-tmLP<700)return;toggleTimer()};tmBind();$("rlAfT").onclick=tapToggle;$("rlAll").onclick=allToggle;$("rlTR").onclick=function(){cfg.tapRev=!cfg.tapRev;saveCfg();hud();toast(cfg.tapRev?"👁 Text first ON · click shows the picture for "+revStay()+" s":"👁 Text first OFF",1800);if(R.run&&R.man&&!R.manWait)showCard(R.idx)};
   $("rlRot").onclick=function(){cfg.orient=effLand()?"portrait":"landscape";saveCfg();applyOrient();toast(effLand()?"Landscape view":"Portrait view",1100)};
   applyOrient();
   $("rlUndo").onclick=undoLast;$("rlEdit").onclick=function(){edOpen()};
@@ -8963,9 +8963,7 @@ function boot(){
       while(acc<=-50){acc+=50;st++}while(acc>=50){acc-=50;st--}
       if(!st)return;
       var nt=Math.max(1,cfg.setTime+st);if(nt===cfg.setTime)return;
-      tapStop();if(!R.tapOnly)R.rdy=true;
-      cfg.setTime=nt;cfg.setTimeLast=nt;saveCfg();R.modes=modeOrder();hud();toast("⏱ Timer "+fmtDur(nt),1000);
-      clearTimeout(wt);wt=setTimeout(timerReady,150)},{passive:false,capture:true})})();
+      applyTime(nt)},{passive:false,capture:true})})();
   // Mouse in Reels mode: wheel (middle) click = restart, anywhere on the reels screen.
   window.addEventListener("pointerdown",function(e){
     if(!R.open||sheetOn()||SPL.on||D.rev||e.pointerType!=="mouse"||e.button!==1)return;
@@ -9391,6 +9389,9 @@ function openSheet(mode){
   h+='<div class="rl-row"><label>👁 Tap through · text first, a click shows the picture</label><div class="rl-chips">'+chip("tapRev","1","ON",!!cfg.tapRev)+chip("tapRev","0","OFF",!cfg.tapRev)+'</div></div>';
   h+=num("revStay","👁 Picture stays for (seconds) before the next card",1);
   h+=num("rev","Auto-reveal (s)",1);
+  if(!(cfg.defTime>0))cfg.defTime=60;
+  h+=num("defTime","⏱ Default timer (seconds) · the first choice when you long-press the Timer button",1);
+  h+='<div class="rl-row"><label>⚡ Timer ON · Knew it counts only if clicked faster than the card\'s time at the default timer (slower = missed, comes again)</label><div class="rl-chips">'+chip("knewFast","1","ON",!!cfg.knewFast)+chip("knewFast","0","OFF",!cfg.knewFast)+'</div></div>';
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
   h+='<div class="rl-row"><label>Round 3 per set (Word \u2192 Stroke again, with its own auto-miss)</label><div class="rl-chips">'+chip("r3On","1","ON",cfg.r3On)+chip("r3On","0","OFF",!cfg.r3On)+'</div></div>';
@@ -9419,6 +9420,7 @@ function openSheet(mode){
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
     else if(g==="tapRev")cfg.tapRev=v==="1";
+    else if(g==="knewFast")cfg.knewFast=v==="1";
     else if(g==="lastBox"){cfg.lastBox=v==="1";if(!cfg.lastBox&&$("rlTime"))$("rlTime").classList.remove("on")}
     else if(g==="afterSet"){cfg.afterSet=v;if(v!=="tap")R.tapOnly=false}
     else if(g==="setTime"){cfg.setTime=+v;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder()}
@@ -9482,7 +9484,7 @@ function pass(fi,si,mi,only,st){
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
       else{if(R.rKnew+R.rMiss>0)R.hist.push({k:R.rKnew,m:R.rMiss});R.rKnew=R.rMiss=0}
       var prevFile=R.fileName,quiet=R.quiet;R.quiet=false;
-      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.all=all;R.retryIds=only?only.map(function(x){return x.id}):[];
+      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.all=all;if(!only){R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
       R.missIds=st?st.miss.filter(function(id){return all.some(function(x){return x.id===id})}):[];
       R.judIds=all.filter(function(x){return skip.indexOf(x.id)>=0}).map(function(x){return x.id});
       R.pre=all.length-rest.length;
@@ -9505,6 +9507,7 @@ function pass(fi,si,mi,only,st){
   return false}
 // Round finished: missed cards come back first; otherwise next mode -> next set -> next file (same order as Game mode).
 function advance(){
+  if(timed()&&timedRoundEnd())return;
   if(!R.chain&&timed()&&cfg.afterSet==="tap"&&R.items.length){endTimed();return}
   if(!R.chain&&timed()&&cfg.afterSet==="repeat"&&R.items.length){endRepeat();return}
   var again=R.all.filter(function(x){return R.missIds.indexOf(x.id)>=0});
@@ -9909,7 +9912,7 @@ function undoLast(){
   var s=R.undo.pop(),it=R.items[s.i];if(!it)return;
   clearTimeout(R.nxT);clearTimeout(R.finT);clearTimeout(R.endT);stopT();silence();
   try{A().unrecord(s.id,s.res)}catch(e){}
-  it.c.last[it.dir]=s.prevLast;
+  it.c.last[it.dir]=s.prevLast;if(R.tkn)delete R.tkn[it.id];
   var kc=KC();if(s.kc===undefined)delete kc[it.id];else kc[it.id]=s.kc;saveKC();
   if(!s.had){var q=R.missIds.indexOf(it.id);if(q>-1)R.missIds.splice(q,1)}
   delete R.jud[s.i];R.judIds.pop();
@@ -9968,16 +9971,30 @@ function edSave(){
   edClose();toast("💾 Saved",1000)}
 // ---------- timers ----------
 function stopT(){
+  if(R.cT0){R.cAcc=(R.cAcc||0)+Date.now()-R.cT0;R.cT0=0}
   if(R.tcAt){R.tcLeft=Math.max(0,R.tcDur-(Date.now()-R.tcAt));R.tcAt=0}   // remember how much of this card's time is left, so pause / hold / settings do not restart the card
   clearTimeout(R.upT);clearTimeout(R.tr);clearTimeout(R.tm);R.tr=R.tm=null;var f=$("rlFill");if(f){f.style.transition="none";f.style.width="0"}
   audSyncSoon()}
-// Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less). Minimum count is 5 letters.
+// Time for each card = the set time shared by the number of letters on the card (a long word stays longer, a short one less). Letters and digits are counted.
 function cardMs(i){
   var its=R.items||[],n=its.length;if(!n)return 300;
-  var pl=cardPlan();if(pl&&pl[i]>0)return Math.max(150,pl[i]);
-  function wt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(5,m?m.length:0)}   // letters and digits only (no spaces, hyphens, punctuation); a card with fewer than 5 counts as 5
-  var sum=0,k;for(k=0;k<n;k++)sum+=wt(its[k]);
-  return Math.max(150,cfg.setTime*1000*wt(its[i])/sum)}
+  var it=its[i],full=(R.base&&R.base.length)?R.base:its;
+  if(!R.retry){var pl=cardPlan();if(pl&&pl[i]>0)return Math.max(150,pl[i])}
+  else if(R.pb&&R.pb.T>0&&R.pb.ms[it.id]>0)return Math.max(150,R.pb.ms[it.id]*cfg.setTime/R.pb.T);   // same time as in round 1 (scaled only if the timer was changed)
+  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+  var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
+  return Math.max(150,cfg.setTime*1000*wt(it)/sum)}
+function timedRoundEnd(){
+  if(!R.run||!timed()||!R.all||!R.all.length)return false;
+  var again=R.all.filter(function(x){return !(R.tkn&&R.tkn[x.id])});
+  if(!again.length)return false;
+  clearTimeout(R.nxT);R.rKnew=R.rMiss=0;toast("🔁 "+again.length+" card"+(again.length===1?"":"s")+" to go again",1400);
+  return !!pass(R.fi,R.si,R.mi,again)}
+function defCardMs(it){
+  var full=(R.base&&R.base.length)?R.base:(R.items||[]);
+  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+  var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
+  return sum?defTime()*1000*wt(it)/sum:0}
 function arm(){
   stopT();
   if(!R.open||!R.run||D.on||ED.on||R.paused||R.holdP||R.rdy||cdT||sheetOn()||!R.items[R.idx])return;
@@ -9993,10 +10010,12 @@ function arm(){
     else{   // new card: take back the time lost so far (scrolling, waiting for a voice) so the whole set lasts exactly the set time
       var gap=R.lastEnd?Date.now()-R.lastEnd:0;if(gap<0||gap>1500)gap=0;
       var debt=(R.tcDebt||0)+gap;left=Math.max(120,per-debt);R.tcDebt=Math.max(0,debt-(per-left));R.lastEnd=0}
-    R.tcIdx=R.idx;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;R.tcSched=Date.now()+left;
+    var cit=R.items[R.idx];if(!cit||R.cId!==cit.id){R.cId=cit&&cit.id;R.cAcc=0}R.cT0=Date.now();
+    R.tcIdx=R.idx;R.tcPer=per;R.tcDur=left;R.tcAt=Date.now();R.tcLeft=0;R.tcSched=Date.now()+left;
     if(!R.rev[R.idx])reveal();
     tf.style.transition="none";tf.style.width=Math.round((1-left/per)*100)+"%";void tf.offsetWidth;tf.style.transition="width "+(left/1000)+"s linear";tf.style.width="100%";
     fire("tm",function(){var nw=Date.now();if(nw>R.tcSched)R.tcDebt=(R.tcDebt||0)+(nw-R.tcSched);R.lastEnd=nw;
+      if(R.idx>=R.items.length-1&&timedRoundEnd())return;
       if(!R.chain&&cfg.afterSet==="tap"&&R.idx>=R.items.length-1)endTimed();else if(!R.chain&&cfg.afterSet==="repeat"&&R.idx>=R.items.length-1)endRepeat();else fastGo(1)},left);
     cAudStart(R.idx);
     return}
@@ -10133,6 +10152,32 @@ function oneOrTwo(single,dbl){
 // quick switches beside the timer button: what happens when the timer ends (pressing the lit one again goes to "Next set")
 function afCycle(){var o=["tap","repeat","next"],i=o.indexOf(cfg.afterSet);cfg.afterSet=o[(i+1)%3];R.tapOnly=false;saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
 function afSet(v){cfg.afterSet=(cfg.afterSet===v)?"next":v;saveCfg();hud();toast(cfg.afterSet==="tap"?"👆 Tap through the cards when the timer ends":cfg.afterSet==="repeat"?"🔁 Run the timer again when it ends":"⏭ Go to the next set when the timer ends",1500)}
+var tmLP=0;
+function defTime(){return cfg.defTime>0?cfg.defTime:60}
+function applyTime(nt){
+  nt=Math.max(1,Math.round(nt));var old=cfg.setTime;if(nt===old)return;
+  var live=R.open&&R.run&&!sheetOn()&&!R.rdy&&!R.man&&timed()&&R.tcIdx===R.idx&&R.tcPer>0,frac=null;
+  if(live)frac=(R.tcAt?Math.max(0,R.tcDur-(Date.now()-R.tcAt)):R.tcLeft)/R.tcPer;
+  cfg.setTime=nt;cfg.setTimeLast=nt;saveCfg();R.plan=null;R.modes=modeOrder();
+  if(frac!==null){stopT();R.tcLeft=Math.max(120,cardMs(R.idx)*Math.min(1,frac));if(!R.paused)arm()}   // the card on screen keeps the share it has left; the next cards use the new time
+  hud();toast("⏱ Timer "+fmtDur(nt),1000)}
+function tmMenuClose(){var m=$("rlTmMenu");if(m)m.remove()}
+function tmPick(v){tmMenuClose();if(timed())applyTime(v);else{cfg.setTimeLast=v;saveCfg();toggleTimer()}}
+function tmMenu(){
+  tmMenuClose();var b=$("rlTim"),root=$("rlRoot");if(!b||!root)return;
+  var m=document.createElement("div"),br=b.getBoundingClientRect(),rr=root.getBoundingClientRect();m.id="rlTmMenu";
+  m.style.cssText="position:absolute;z-index:40;display:flex;flex-wrap:wrap;gap:6px;max-width:min(92vw,340px);padding:8px;border-radius:12px;background:#151922;border:1px solid #3dffa0;box-shadow:0 6px 24px #000a;top:"+Math.round(br.bottom-rr.top+6)+"px;left:"+Math.max(6,Math.min(Math.round(br.left-rr.left),Math.round(rr.width-300)))+"px";
+  [[defTime(),"★ Default · "+fmtDur(defTime())],[60,"1 min"],[120,"2 min"],[180,"3 min"],[240,"4 min"],[300,"5 min"]].forEach(function(o){
+    var x=document.createElement("button");x.type="button";x.textContent=o[1];
+    x.style.cssText="padding:9px 14px;border-radius:10px;border:1px solid #fff4;background:"+(timed()&&cfg.setTime===o[0]?"#1fbf75":"#262c3a")+";color:#fff;font:700 15px system-ui,sans-serif";
+    x.onclick=function(e){e.stopPropagation();tmPick(o[0])};m.appendChild(x)});
+  root.appendChild(m);
+  setTimeout(function(){document.addEventListener("pointerdown",function f(e){if(m.contains(e.target))return;document.removeEventListener("pointerdown",f,true);tmMenuClose()},true)},0)}
+function tmBind(){
+  var b=$("rlTim"),t=null;if(!b)return;
+  b.addEventListener("pointerdown",function(){clearTimeout(t);t=setTimeout(function(){tmLP=Date.now();tmMenu()},500)});
+  ["pointerup","pointerleave","pointercancel"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(t)})});
+  b.addEventListener("contextmenu",function(e){e.preventDefault();clearTimeout(t);tmLP=Date.now();tmMenu()})}
 function toggleTimer(){
   R.tapOnly=R.chain=R.flow=R.allDone=R.rdy=false;
   if(timed()){cfg.setTimeLast=cfg.setTime;cfg.setTime=0}else cfg.setTime=cfg.setTimeLast>0?cfg.setTimeLast:60;
@@ -10233,7 +10278,7 @@ function audPrep(){
 // that have more than they need, so the total stays exactly the set time. Only if even that is not enough, every clip is
 // sped up by the same (smallest possible) amount and a message suggests a longer set time.
 var CA_RATE=1.4;
-function cWt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(5,m?m.length:0)}
+function cWt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
 function cardPlan(){
   if(!R.cardAud||!R.cAuReady||!(cfg.setTime>0))return null;
   var its=R.items,n=its.length,key=n+"|"+cfg.setTime;
@@ -10252,7 +10297,7 @@ function cardPlan(){
   else{var sw=0,ww=[];for(k=0;k<n;k++){ww[k]=need[k]>0?need[k]:base[k]*.5;sw+=ww[k]}
     for(k=0;k<n;k++)ms[k]=tot*ww[k]/sw;
     var rt=CA_RATE*(sw)/tot;if(rt>1.9&&!R.caPlanWarn){R.caPlanWarn=1;toast("Set time is short for this audio: it plays about "+rt.toFixed(1)+"x faster. A longer set time sounds more natural",4200)}}
-  R.plan={key:key,ms:ms};return ms}
+  R.plan={key:key,ms:ms};R.pb={T:cfg.setTime,ms:{}};for(k=0;k<n;k++)R.pb.ms[its[k].id]=ms[k];return ms}
 
 // ---------- Per-card audio in timer mode ----------
 // Each card has its own time slot (set time shared by the letters on the card). The clip saved with the word is played at
@@ -10445,11 +10490,15 @@ function restartSet(){
   if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish()}
 function judge(res,i,force){
   if(!R.run||D.on||ED.on||R.paused)return;i=i==null?R.idx:i;var it=R.items[i];if(!it||R.jud[i]){if(force&&it&&i===R.idx)go(1);return}
+  if(res==="knew"&&timed()&&cfg.knewFast&&it.id===R.cId){
+    var el=(R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0),lim=defCardMs(it);
+    if(lim>0&&el>=lim){res="missed";toast("🐢 "+(el/1000).toFixed(1)+" s · limit "+(lim/1000).toFixed(1)+" s · counts as missed",1800)}}
   (R.undo=R.undo||[]).push({i:i,res:res,id:it.id,dir:it.dir,prevLast:it.c.last[it.dir],kc:KC()[it.id],had:R.missIds.indexOf(it.id)>=0,knew:R.knew,rKnew:R.rKnew,missed:R.missed,rMiss:R.rMiss,combo:R.combo,maxCombo:R.maxCombo,score:R.score,rev:R.rev[i]||0});if(R.undo.length>60)R.undo.shift();
   R.jud[i]=res;R.judIds.push(it.id);stopT();
   try{A().record(it.id,res)}catch(e){}it.c.last[it.dir]=res;
   var partial=false;
   if(res==="knew"){var kc=KC();kc[it.id]=(kc[it.id]||0)+1;if(kc[it.id]<cfg.knewNeed)partial=true;else delete kc[it.id];saveKC()}
+  if(res==="knew"&&!partial)(R.tkn=R.tkn||{})[it.id]=1;
   if((res!=="knew"||partial)&&R.missIds.indexOf(it.id)<0)R.missIds.push(it.id);
   if(res==="knew"){R.knew++;R.rKnew++;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);var m=Math.min(5,1+Math.floor((R.combo-1)/3)),p=100*m;R.score+=p;pop("+"+p+(m>1?"  x"+m:""));flash("g");sfx("knew");vib(20)}
   else{R.missed++;R.rMiss++;R.combo=0;flash("r");sfx("miss")}
