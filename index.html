@@ -9484,7 +9484,7 @@ function pass(fi,si,mi,only,st){
       if(st){R.rKnew=st.rk;R.rMiss=st.rm}
       else{if(R.rKnew+R.rMiss>0)R.hist.push({k:R.rKnew,m:R.rMiss});R.rKnew=R.rMiss=0}
       var prevFile=R.fileName,quiet=R.quiet;R.quiet=false;
-      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.cAudAt=null;R.all=all;if(!only){R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
+      R.man=false;R.retry=!!only;R.fi=fi;R.si=si;R.mi=mi;R.sets=sets;R.cId=null;R.cAcc=0;R.cT0=0;R.cAudAt=null;R.all=all;if(!only){R.dpb=null;R.caRt=null;R.base=its.slice();R.tkn={};R.pb=null}R.retryIds=only?only.map(function(x){return x.id}):[];
       R.missIds=st?st.miss.filter(function(id){return all.some(function(x){return x.id===id})}):[];
       R.judIds=all.filter(function(x){return skip.indexOf(x.id)>=0}).map(function(x){return x.id});
       R.pre=all.length-rest.length;
@@ -9990,6 +9990,17 @@ function timedRoundEnd(){
   if(!again.length)return false;
   clearTimeout(R.nxT);R.rKnew=R.rMiss=0;toast("🔁 "+again.length+" card"+(again.length===1?"":"s")+" to go again",1400);
   return !!pass(R.fi,R.si,R.mi,again)}
+function defSlotMs(it){
+  if(!R.dpb&&!R.retry&&R.cardAud&&R.cAuReady&&R.items&&R.items.length){
+    var T=cfg.setTime,pl=R.plan,pk=R.pb,w=R.caPlanWarn;cfg.setTime=defTime();R.plan=null;R.caPlanWarn=1;
+    try{var ms=cardPlan();if(ms){R.dpb={};R.items.forEach(function(x,k){R.dpb[x.id]=ms[k]})}}finally{cfg.setTime=T;R.plan=pl;R.pb=pk;R.caPlanWarn=w}}
+  return(R.dpb&&R.dpb[it.id]>0)?R.dpb[it.id]:defCardMs(it)}
+function defRate(it,arr){
+  R.caRt=R.caRt||{};if(R.caRt[it.id]>0)return R.caRt[it.id];
+  var slot=defSlotMs(it)/1000,full=0,j,L=playList(it),lt=lateText(it);if(!(slot>0))return 0;
+  for(j=0;j<L.length;j++)full+=effOf(arr&&arr[j],0);if(!(full>0))return 0;
+  var keep=lt?Math.min(slot*.5,.4+lt.length/13):0,avail=Math.max(.15,slot-.12-keep);
+  return R.caRt[it.id]=Math.min(4,Math.max(1,full/avail))}
 function cardActive(){return (R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0)}
 function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive()}
 function defCardMs(it){
@@ -10342,10 +10353,9 @@ function cAudPlay(){
   var a=R.caEl;if(!a||!R.caOk)return;
   var it=R.items[R.caIdx],arr=(it&&R.cAu&&R.cAu[it.id])||[],k=R.caK,end=effOf(arr[k],R.caDur),later=0,j;
   for(j=k+1;j<(R.caList||[]).length;j++)later+=effOf(arr[j],0);
-  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000;
-  if(cfg.knewFast&&it&&defCardMs(it)>0)left=Math.max(0,defCardMs(it)/1000-cardActive());   // Knew-it limit ON: the clip fits the default timer's time for this card
-  var keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
+  var left=Math.max(0,(R.tcSched||0)-Date.now())/1000,keep=lateText(it)?Math.min(left*.5,.4+lateText(it).length/13):0,avail=Math.max(.15,left-.12-keep),rem=Math.max(.05,end-(a.currentTime||0))+later;
   var need=rem/avail,rate=Math.min(4,Math.max(1,need));
+  if(cfg.knewFast&&it){var fr=defRate(it,arr);if(fr>0){rate=fr;need=fr}}   // Knew-it limit ON: read exactly as it would be read at the default timer (same speed whatever the current timer is)
   try{a.playbackRate=rate}catch(e){}
   if(need>4.05&&R.caWarn&&!R.caWarn[R.caIdx]){R.caWarn[R.caIdx]=1;toast("Card "+(R.caIdx+1)+": audio needs "+need.toFixed(1)+"x speed, limited to 4x. The rest is cut when the card's time ends",3600)}
   var p;try{p=a.play()}catch(e){}
@@ -10501,7 +10511,7 @@ function restartSet(){
 function judge(res,i,force){
   if(!R.run||D.on||ED.on||R.paused)return;i=i==null?R.idx:i;var it=R.items[i];if(!it||R.jud[i]){if(force&&it&&i===R.idx)go(1);return}
   if(res==="knew"&&timed()&&cfg.knewFast&&it.id===R.cId){
-    var el=cardActive(),lim=defCardMs(it);
+    var el=cardActive(),lim=defSlotMs(it);
     if(R.cardAud&&playList(it).length){if(R.caIdx===R.idx&&!R.caDone)el=0;else if(R.cAudAt!=null)el=Math.max(0,el-R.cAudAt)}   // the time starts when the audio ends
     if(lim>0&&el>=lim){res="missed";toast("🐢 "+(el/1000).toFixed(1)+" s · limit "+(lim/1000).toFixed(1)+" s · counts as missed",1800)}}
   (R.undo=R.undo||[]).push({i:i,res:res,id:it.id,dir:it.dir,prevLast:it.c.last[it.dir],kc:KC()[it.id],had:R.missIds.indexOf(it.id)>=0,knew:R.knew,rKnew:R.rKnew,missed:R.missed,rMiss:R.rMiss,combo:R.combo,maxCombo:R.maxCombo,score:R.score,rev:R.rev[i]||0});if(R.undo.length>60)R.undo.shift();
