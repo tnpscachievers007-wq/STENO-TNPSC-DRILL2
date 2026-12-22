@@ -9403,6 +9403,7 @@ function openSheet(mode){
   h+=dnum("kfAdd","➕ Extra seconds added to every card (for example 0.1)");
   h+='<div class="rl-row"><label>⏳ Knew it limit · minimum time for any card</label><div class="rl-chips">'+chip("kfMinOn","1","ON",!!cfg.kfMinOn)+chip("kfMinOn","0","OFF",!cfg.kfMinOn)+'</div></div>';
   h+=dnum("kfMin","⏳ Minimum seconds (a card with less time follows this)");
+  h+='<div class="rl-row"><label>🔁 Auto rounds · every round starts at 5 min · when every card is Knew it, the Knew limit turns ON and the same set runs again · when that is finished too, the timer goes back to the default and starts with one click</label><div class="rl-chips">'+chip("autoOn","1","ON",!!cfg.autoOn)+chip("autoOn","0","OFF",!cfg.autoOn)+'</div></div>';
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
   h+='<div class="rl-row"><label>Round 3 per set (Word \u2192 Stroke again, with its own auto-miss)</label><div class="rl-chips">'+chip("r3On","1","ON",cfg.r3On)+chip("r3On","0","OFF",!cfg.r3On)+'</div></div>';
@@ -9431,7 +9432,7 @@ function openSheet(mode){
     else if(g==="miss"){cfg[missKey()]=+v;if(R.run)hud()}
     else if(g==="manual"){cfg.manual=v==="1";R.sc={}}
     else if(g==="tapRev")cfg.tapRev=v==="1";
-    else if(g==="knewFast"||g==="defEndTap"||g==="kfAddOn"||g==="kfMinOn")cfg[g]=v==="1";
+    else if(g==="knewFast"||g==="defEndTap"||g==="kfAddOn"||g==="kfMinOn"||g==="autoOn")cfg[g]=v==="1";
     else if(g==="lastBox"){cfg.lastBox=v==="1";if(!cfg.lastBox&&$("rlTime"))$("rlTime").classList.remove("on")}
     else if(g==="afterSet"){cfg.afterSet=v;if(v!=="tap")R.tapOnly=false}
     else if(g==="setTime"){cfg.setTime=+v;if(cfg.setTime>0)cfg.setTimeLast=cfg.setTime;R.modes=modeOrder()}
@@ -9490,6 +9491,10 @@ function pass(fi,si,mi,only,st){
   /* each mode keeps its own remembered auto-miss time, so nothing is reset here */   // every new round starts with the default auto-miss time
   while(lim-->0){
     fi=fi%n;var fid=R.fl[fi],sets=getSets(fid);if(R.chain&&sets.length>1)sets=[[].concat.apply([],sets)];   // All sets ON: every card of the file is one single set
+    if(cfg.autoOn&&timed()){
+      var ak=fid+"|"+si+"|"+(R.chain?1:0);
+      if(!only&&R.autoKey!==ak){R.autoKey=ak;R.autoPh=0;cfg.knewFast=false}
+      if(R.autoPh<2&&cfg.setTime!==300){cfg.setTime=300;cfg.setTimeLast=300;R.plan=null;saveCfg()}}
     var orig=getSets(fid);
     if(!only){R.setW=null;if(R.chain&&orig.length>1){R.setW={};orig.forEach(function(os){var xs=mkItems(fid,R.modes[mi],os),sm=0;xs.forEach(function(x){sm+=cWt(x)});xs.forEach(function(x){R.setW[x.id]=sm})})}}
     if(si>=sets.length)si=0;
@@ -10005,8 +10010,14 @@ function cardMs(i){
   return Math.max(150,cfg.setTime*1000*wt(it)/sum)}
 function timedRoundEnd(){
   if(!R.run||!timed()||!R.all||!R.all.length)return false;
-  if(!R.chain&&cfg.defEndTap!==false&&cfg.setTime===defTime())return false;   // timer at the default time: no missed-card rounds, go to Tap through
+  if(!R.chain&&cfg.defEndTap!==false&&cfg.setTime===defTime()&&!(cfg.autoOn&&R.autoPh<2))return false;   // timer at the default time: no missed-card rounds, go to Tap through
   var again=R.all.filter(function(x){return !(R.tkn&&R.tkn[x.id])});
+  if(!again.length&&cfg.autoOn&&R.autoPh===0){   // round finished (every card Knew it): Knew limit ON, same set again
+    R.autoPh=1;cfg.knewFast=true;saveCfg();hud();clearTimeout(R.nxT);R.rKnew=R.rMiss=0;toast("⚡ Knew limit ON · same set again",1600);
+    return !!pass(R.fi,R.si,R.mi,null)}
+  if(!again.length&&cfg.autoOn&&R.autoPh===1){   // that round finished too: default timer, wait for one click
+    R.autoPh=2;clearTimeout(R.nxT);cfg.setTime=defTime();cfg.setTimeLast=defTime();R.plan=null;saveCfg();R.modes=modeOrder();R.mi=0;hud();
+    toast("⏱ Default timer · click to start",1800);timerReady();return true}
   if(!again.length)return false;
   clearTimeout(R.nxT);R.rKnew=R.rMiss=0;toast("🔁 "+again.length+" card"+(again.length===1?"":"s")+" to go again",1400);
   return !!pass(R.fi,R.si,R.mi,again)}
@@ -10540,7 +10551,7 @@ function prevRound(){
   if(!pass(n.fi,n.si,n.mi,null))finish()}
 function restartSet(){
   if(!R.open||!R.run||sheetOn())return;
-  clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;R.sw=null;
+  clearTimeout(R.endT);stopT();silence();R.rKnew=R.rMiss=0;R.sw=null;R.autoKey=null;
   if(R.chain)R.tk={};else if(R.tk)delete R.tk[R.fl[R.fi]+"|"+R.si];
   if(!pass(R.fi,R.chain?0:R.si,R.chain?0:R.mi,null))finish()}
 function judge(res,i,force){
