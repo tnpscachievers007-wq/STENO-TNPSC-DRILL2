@@ -2257,6 +2257,7 @@ function cleanCfg(){
   cfg.miss=Math.max(1,Math.round(+cfg.miss)||7);
   cfg.missA=Math.min(9999,Math.max(1,Math.round(+cfg.missA)||5));cfg.missB=Math.min(9999,Math.max(1,Math.round(+cfg.missB)||8));cfg.knewNeed=Math.min(99,Math.max(1,Math.round(+cfg.knewNeed)||3));cfg.setSize=Math.max(0,Math.round(+cfg.setSize)||0);cfg.setRandom=!!cfg.setRandom;cfg.pace=Math.max(1,Math.round(+cfg.pace)||10);cfg.order=!!cfg.order;cfg.tts=!!cfg.tts;cfg.v=3;
   cfg.mode=Math.min(MODES.length-1,Math.max(0,Math.round(+cfg.mode)||0));
+  if(cfg.tapRevV!==1){cfg.tapRevV=1;cfg.tapRev=false}   // once: start with Text first OFF; after that the choice is remembered
 }
 cleanCfg();
 // Reels mode shares these settings and the saved game, so Game mode re-reads them every time it opens.
@@ -8938,8 +8939,8 @@ function boot(){
   feed.addEventListener("pointerdown",function(e){
     if(manualOn())return;ptype=e.pointerType||"touch";
     if(ptype==="mouse"){
-      // Mouse: left click = knew it (same as right click), double click = pause, wheel click = restart.
-      if(e.button===0){e.preventDefault();var ci=R.idx;oneOrTwo(function(){judge("knew",ci,true)})}
+      // Mouse: left click = knew it at once (same as right click), wheel click = restart. (Pause: Space or the Pause button.)
+      if(e.button===0){e.preventDefault();judge("knew",null,true)}
       else if(e.button===2){e.preventDefault();judge("knew",null,true)}
       return}
     sx=e.clientX;sy=e.clientY;holding=false;clearTimeout(downT);downT=setTimeout(function(){if(Date.now()-(R.scrollAt||0)<500)return;holding=true;R.holdP=true;stopT()},450)});
