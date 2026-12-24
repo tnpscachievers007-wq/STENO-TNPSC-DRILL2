@@ -4415,7 +4415,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   }, 0);
 
   // ---- Merge short cards inside the library (undoable; "Remove all merges" restores every original card) ----
-  function lmLen(t){var m=String(t||"").match(/[\p{L}\p{M}\p{N}]/gu);return m?m.length:0}
+  function lmLen(t){return glen(t)}
+  function glen(t){   // letters + digits as a reader counts them: a Tamil letter (consonant + vowel sign / pulli) is ONE, so are English letters and digits
+    t=String(t||"");var n=0,seg;
+    try{if(window.Intl&&Intl.Segmenter){seg=new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(t);for(var x of seg){if(/[\p{L}\p{N}]/u.test(x.segment))n++}return n}}catch(e){n=0}
+    var m=t.match(/[\p{L}\p{N}]/gu);return m?m.length:0}
+  
   function lmLoad(u){return new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error("img"))};im.src=u})}
   function lmSide(urls){return Promise.all(urls.map(lmLoad)).then(function(ims){
     var H=Math.max.apply(null,ims.map(function(i){return i.naturalHeight})),gap=Math.round(H*.08),
@@ -8861,7 +8866,11 @@ function getSets0(fid){
 function mkItems(fid,d,ids){var map={},ok={};A().reelCards(fid).forEach(function(c){map[c.id]=c});A().ids(fid,d).forEach(function(x){ok[x]=1});var out=[];
   ids.forEach(function(w){var c=map[w];if(!c||!ok[w+"::"+d])return;out.push({id:c.id+"::"+d,dir:d,c:c,file:fid})});return mergeShort(out,d,fid)}
 // A card with fewer than N letters+digits (default 6) is joined with the next card: pictures side by side, text with one space.
-function cLen(c){var t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return m?m.length:0}
+function glen(t){   // letters + digits as a reader counts them: a Tamil letter (consonant + vowel sign / pulli) is ONE, so are English letters and digits
+  t=String(t||"");var n=0,seg;
+  try{if(window.Intl&&Intl.Segmenter){seg=new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(t);for(var x of seg){if(/[\p{L}\p{N}]/u.test(x.segment))n++}return n}}catch(e){n=0}
+  var m=t.match(/[\p{L}\p{N}]/gu);return m?m.length:0}
+function cLen(c){var t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return glen(t)}
 function mergeTwo(x,y,d,fid){
   var a=x.c,b=y.c,m=Object.assign({},a),pa=a.parts||[a],pb=b.parts||[b];
   m.parts=pa.concat(pb);m.id=m.parts.map(function(p){return p.id}).join("+");
@@ -10079,7 +10088,7 @@ function cardMs(i){
   var it=its[i],full=(R.base&&R.base.length)?R.base:its;
   if(!R.retry){var pl=cardPlan();if(pl&&pl[i]>0)return Math.max(150,pl[i])}
   else if(R.pb&&R.pb.T>0&&R.pb.ms[it.id]>0)return Math.max(150,R.pb.ms[it.id]*cfg.setTime/R.pb.T);   // same time as in round 1 (scaled only if the timer was changed)
-  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return Math.max(1,glen(t))}
   var sw=R.setW&&R.setW[it.id];if(sw>0)return Math.max(150,cfg.setTime*1000*wt(it)/sw);   // All sets: same time per card as in its own set
   var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
   return Math.max(150,cfg.setTime*1000*wt(it)/sum)}
@@ -10122,7 +10131,7 @@ function cardActive(){return (R.cAcc||0)+(R.cT0?Date.now()-R.cT0:0)}
 function audEnded(){if(R.cAudAt==null)R.cAudAt=cardActive();var fi=R.items[R.caIdx];if(fi)R.caFin=fi.id;ttAudEnd()}
 function defCardMs(it){
   var full=(R.base&&R.base.length)?R.base:(R.items||[]);
-  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+  function wt(x){var c=(x&&x.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return Math.max(1,glen(t))}
   var sum=0,k;for(k=0;k<full.length;k++)sum+=wt(full[k]);
   var sw=R.setW&&R.setW[it.id];if(sw>0)return defTime()*1000*wt(it)/sw;
   return sum?defTime()*1000*wt(it)/sum:0}
@@ -10416,7 +10425,7 @@ function audPrep(){
 // that have more than they need, so the total stays exactly the set time. Only if even that is not enough, every clip is
 // sped up by the same (smallest possible) amount and a message suggests a longer set time.
 var CA_RATE=1.4;
-function cWt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");var m=t.match(/[\p{L}\p{M}\p{N}]/gu);return Math.max(1,m?m.length:0)}
+function cWt(it){var c=(it&&it.c)||{},t=String(c.text||"");if(c.qa)t+=String(c.answer||"");return Math.max(1,glen(t))}
 function cardPlan(){
   if(!R.cardAud||!R.cAuReady||!(cfg.setTime>0))return null;
   var its=R.items,n=its.length,key=n+"|"+cfg.setTime;
