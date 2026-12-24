@@ -4435,12 +4435,14 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     var st=document.getElementById("libUnmergeStatus"),N=Math.max(1,Math.round(+document.getElementById("libMinLet").value)||6),ws=state.words.slice();
     function say(t){if(st)st.textContent=t}
     function kind(w){return isQA(w)?1:0}
+    function isNum(w){var t=String(w.text||"").trim();return /^[^\p{L}\p{N}]*\p{Nd}[^\p{L}\p{N}]*$/u.test(t)}   // a single digit card (1 ... 9): never merged
     function len(g){var t=g.map(function(w){return w.text}).join(" ");if(isQA(g[0]))t+=" "+g.map(function(w){return w.answer}).join(" ");return lmLen(t)}
+    function numG(g){return g.length===1&&isNum(g[0])}
     var groups=[],i=0;
-    while(i<ws.length){var g=[ws[i++]];while(len(g)<N&&i<ws.length&&kind(ws[i])===kind(g[0]))g.push(ws[i++]);groups.push(g)}
-    var n=groups.length;if(n>1&&len(groups[n-1])<N&&kind(groups[n-2][0])===kind(groups[n-1][0]))groups[n-2]=groups[n-2].concat(groups.pop());
+    while(i<ws.length){var g=[ws[i++]];if(!isNum(g[0]))while(len(g)<N&&i<ws.length&&kind(ws[i])===kind(g[0])&&!isNum(ws[i]))g.push(ws[i++]);groups.push(g)}
+    var n=groups.length;if(n>1&&!numG(groups[n-1])&&!numG(groups[n-2])&&len(groups[n-1])<N&&kind(groups[n-2][0])===kind(groups[n-1][0]))groups[n-2]=groups[n-2].concat(groups.pop());
     var cnt=groups.filter(function(g){return g.length>1}).length;
-    if(!cnt){say("Nothing to merge: every card already has "+N+" or more letters + digits.");return}
+    if(!cnt){say("Nothing to merge: every card already has "+N+" or more letters + digits (single digits 1–9 are always left as they are).");return}
     say("Merging…");
     Promise.all(groups.map(function(g){
       if(g.length===1)return g[0];
