@@ -1868,6 +1868,14 @@ body.game-mode .card .answer-text{background:linear-gradient(90deg,#8a3dff,#ff3d
         <p class="hint only-steno">Editing a stroke image: under each image there are buttons to <strong>Crop</strong> it (drag the box, or draw a new one; you can rotate and auto-trim the white margins), <strong>Delete</strong> only the image, <strong>Copy</strong> and <strong>Paste</strong> an image, shift it <strong>up or down</strong> a row (up replaces the image above and pulls every image below up one; down leaves this row empty and pushes every image below down one), <strong>View</strong> it large, or <strong>Upload</strong> a different file. You can also click an image box and press <strong>Ctrl+V</strong> (Cmd+V on Mac) to paste a copied image straight into it, hover over it and press Ctrl+V, or drop an image file on it. After you delete or change an image, an Undo button appears for a few seconds. With an image box selected, <strong>Delete</strong> removes the image and <strong>Enter</strong> opens the cropper.</p>
         <p class="hint only-qa">Each row has the question on top and the answer below it. Press Enter in the question box to go to the answer box. Press Enter in the answer box to go to the next row.</p>
         <div class="lib-row">
+          <b>🔤 Short cards</b>
+          <button class="btn small" id="libMergeBtn" type="button" title="Join a card that has too few letters with the next card">ON</button>
+          <label class="status-text">minimum letters + digits <input type="number" id="libMinLet" min="1" max="50" value="6" style="width:64px"></label>
+          <button class="btn secondary small" id="libUnmergeBtn" type="button" title="Split every joined card back into its own cards">✂️ Remove all merges</button>
+          <span id="libUnmergeStatus" class="status-text"></span>
+        </div>
+        <p class="hint">Reels mode: a card with fewer letters + digits than this is joined with the next card (pictures side by side, text with one space). Use 6, 5, 3 &hellip; The change applies when the next round or set starts.</p>
+        <div class="lib-row">
           <button class="btn small" id="openEditorBtn" type="button">✏️ Open full-screen editor</button>
           <span class="status-text">Bigger rows, more room, keyboard shortcuts.</span>
         </div>
@@ -2260,6 +2268,13 @@ function cleanCfg(){
   if(cfg.tapRevV!==1){cfg.tapRevV=1;cfg.tapRev=false}   // once: start with Text first OFF; after that the choice is remembered
 }
 cleanCfg();
+setTimeout(function(){var b=document.getElementById("libMergeBtn"),n=document.getElementById("libMinLet");if(!b||!n)return;
+  function paint(){var on=cfg.mergeOn!==false;b.textContent=on?"ON":"OFF";b.className="btn small"+(on?"":" secondary");n.value=cfg.minLet>0?cfg.minLet:6}
+  b.onclick=function(){cfg.mergeOn=cfg.mergeOn===false;saveCfg();paint()};
+  n.onchange=function(){var v=Math.round(+n.value);cfg.minLet=v>0?v:6;saveCfg();paint()};
+  var u=document.getElementById("libUnmergeBtn"),us=document.getElementById("libUnmergeStatus");
+  if(u)u.onclick=function(){cfg.mergeOn=false;saveCfg();paint();if(us)us.textContent="Done · every card is separate again (applies from the next round or set). Press ON to join short cards again."};
+  paint()},0);
 // Reels mode shares these settings and the saved game, so Game mode re-reads them every time it opens.
 function reloadCfg(){var o=lj("stenoGameCfg2");Object.keys(o).forEach(function(k){cfg[k]=o[k]});cleanCfg()}
 var stats=Object.assign({best:0,plays:0},lj("stenoGameStats"));
@@ -9422,9 +9437,6 @@ function openSheet(mode){
   h+='<div class="rl-row"><label>⏳ Knew it limit · minimum time for any card</label><div class="rl-chips">'+chip("kfMinOn","1","ON",!!cfg.kfMinOn)+chip("kfMinOn","0","OFF",!cfg.kfMinOn)+'</div></div>';
   h+=dnum("kfMin","⏳ Minimum seconds (a card with less time follows this)");
   h+='<div class="rl-row"><label>🔁 Auto rounds · every round starts at 5 min · when every card is Knew it, the Knew limit turns ON and the same set runs again · when that is finished too, the timer goes back to the default and starts with one click</label><div class="rl-chips">'+chip("autoOn","1","ON",!!cfg.autoOn)+chip("autoOn","0","OFF",!cfg.autoOn)+'</div></div>';
-  if(!(cfg.minLet>0))cfg.minLet=6;
-  h+='<div class="rl-row"><label>🔤 Short cards · join a card that has too few letters with the next card (pictures side by side, text with a space)</label><div class="rl-chips">'+chip("mergeOn","1","ON",cfg.mergeOn!==false)+chip("mergeOn","0","OFF",cfg.mergeOn===false)+'</div></div>';
-  h+=num("minLet","🔤 Minimum letters + digits in a card (6, 5, 3 ...)",1);
   h+=num("miss","Round 1 \u00b7 Stroke \u2192 Word auto-miss time (s)",1);
   h+=num("missW","Round 2 \u00b7 Word \u2192 Stroke auto-miss time (s)",1);
   h+='<div class="rl-row"><label>Round 3 per set (Word \u2192 Stroke again, with its own auto-miss)</label><div class="rl-chips">'+chip("r3On","1","ON",cfg.r3On)+chip("r3On","0","OFF",!cfg.r3On)+'</div></div>';
