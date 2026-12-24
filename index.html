@@ -1869,12 +1869,12 @@ body.game-mode .card .answer-text{background:linear-gradient(90deg,#8a3dff,#ff3d
         <p class="hint only-qa">Each row has the question on top and the answer below it. Press Enter in the question box to go to the answer box. Press Enter in the answer box to go to the next row.</p>
         <div class="lib-row">
           <b>🔤 Short cards</b>
-          <button class="btn small" id="libMergeBtn" type="button" title="Join a card that has too few letters with the next card">ON</button>
           <label class="status-text">minimum letters + digits <input type="number" id="libMinLet" min="1" max="50" value="6" style="width:64px"></label>
+          <button class="btn small" id="libMergeNow" type="button" title="Join every card that has too few letters with the next card, here in the library">🔗 Merge short cards</button>
           <button class="btn secondary small" id="libUnmergeBtn" type="button" title="Split every joined card back into its own cards">✂️ Remove all merges</button>
           <span id="libUnmergeStatus" class="status-text"></span>
         </div>
-        <p class="hint">Reels mode: a card with fewer letters + digits than this is joined with the next card (pictures side by side, text with one space). Use 6, 5, 3 &hellip; The change applies when the next round or set starts.</p>
+        <p class="hint">Merging happens in the library itself, so you see it in the editor below: a card with fewer letters + digits than the minimum (6, 5, 3 &hellip;) is joined with the next card &mdash; text with one space, pictures side by side, audio clips one after another. &ldquo;Remove all merges&rdquo; gives every original card back.</p>
         <div class="lib-row">
           <button class="btn small" id="openEditorBtn" type="button">✏️ Open full-screen editor</button>
           <span class="status-text">Bigger rows, more room, keyboard shortcuts.</span>
@@ -2268,13 +2268,7 @@ function cleanCfg(){
   if(cfg.tapRevV!==1){cfg.tapRevV=1;cfg.tapRev=false}   // once: start with Text first OFF; after that the choice is remembered
 }
 cleanCfg();
-setTimeout(function(){var b=document.getElementById("libMergeBtn"),n=document.getElementById("libMinLet");if(!b||!n)return;
-  function paint(){var on=cfg.mergeOn!==false;b.textContent=on?"ON":"OFF";b.className="btn small"+(on?"":" secondary");n.value=cfg.minLet>0?cfg.minLet:6}
-  b.onclick=function(){cfg.mergeOn=cfg.mergeOn===false;saveCfg();paint()};
-  n.onchange=function(){var v=Math.round(+n.value);cfg.minLet=v>0?v:6;saveCfg();paint()};
-  var u=document.getElementById("libUnmergeBtn"),us=document.getElementById("libUnmergeStatus");
-  if(u)u.onclick=function(){cfg.mergeOn=false;saveCfg();paint();if(us)us.textContent="Done · every card is separate again (applies from the next round or set). Press ON to join short cards again."};
-  paint()},0);
+setTimeout(function(){var n=document.getElementById("libMinLet");if(!n)return;n.value=cfg.minLet>0?cfg.minLet:6;n.onchange=function(){var v=Math.round(+n.value);cfg.minLet=v>0?v:6;saveCfg();n.value=cfg.minLet}},0);
 // Reels mode shares these settings and the saved game, so Game mode re-reads them every time it opens.
 function reloadCfg(){var o=lj("stenoGameCfg2");Object.keys(o).forEach(function(k){cfg[k]=o[k]});cleanCfg()}
 var stats=Object.assign({best:0,plays:0},lj("stenoGameStats"));
@@ -4419,6 +4413,52 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     });
     renderLibrary();
   }, 0);
+
+  // ---- Merge short cards inside the library (undoable; "Remove all merges" restores every original card) ----
+  function lmLen(t){var m=String(t||"").match(/[\p{L}\p{M}\p{N}]/gu);return m?m.length:0}
+  function lmLoad(u){return new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){rej(new Error("img"))};im.src=u})}
+  function lmSide(urls){return Promise.all(urls.map(lmLoad)).then(function(ims){
+    var H=Math.max.apply(null,ims.map(function(i){return i.naturalHeight})),gap=Math.round(H*.08),
+        ws=ims.map(function(i){return i.naturalWidth*H/i.naturalHeight}),W=ws.reduce(function(a,b){return a+b},0)+gap*(ims.length-1),sc=W>8000?8000/W:1,
+        c=document.createElement("canvas");c.width=Math.max(1,Math.round(W*sc));c.height=Math.max(1,Math.round(H*sc));
+    var g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);var x=0;
+    ims.forEach(function(im,k){g.drawImage(im,x*sc,0,ws[k]*sc,H*sc);x+=ws[k]+gap});
+    return c.toDataURL("image/png")})}
+  function lmClone(w){var c=Object.assign({},w);delete c.parts;return c}
+  function lmSet(arr){state.words.splice.apply(state.words,[0,state.words.length].concat(arr));save();renderLibrary()}
+  function lmMergeShort(){
+    var st=document.getElementById("libUnmergeStatus"),N=Math.max(1,Math.round(+document.getElementById("libMinLet").value)||6),ws=state.words.slice();
+    function say(t){if(st)st.textContent=t}
+    function kind(w){return isQA(w)?1:0}
+    function len(g){var t=g.map(function(w){return w.text}).join(" ");if(isQA(g[0]))t+=" "+g.map(function(w){return w.answer}).join(" ");return lmLen(t)}
+    var groups=[],i=0;
+    while(i<ws.length){var g=[ws[i++]];while(len(g)<N&&i<ws.length&&kind(ws[i])===kind(g[0]))g.push(ws[i++]);groups.push(g)}
+    var n=groups.length;if(n>1&&len(groups[n-1])<N&&kind(groups[n-2][0])===kind(groups[n-1][0]))groups[n-2]=groups[n-2].concat(groups.pop());
+    var cnt=groups.filter(function(g){return g.length>1}).length;
+    if(!cnt){say("Nothing to merge: every card already has "+N+" or more letters + digits.");return}
+    say("Merging…");
+    Promise.all(groups.map(function(g){
+      if(g.length===1)return g[0];
+      var imgs=g.map(function(w){return w.image}).filter(Boolean);
+      var p=imgs.length>1?lmSide(imgs).catch(function(){return imgs[0]}):Promise.resolve(imgs[0]||null);
+      return p.then(function(img){
+        var m=lmClone(g[0]);m.text=g.map(function(w){return w.text}).filter(Boolean).join(" ");
+        if(isQA(g[0])){m.answer=g.map(function(w){return w.answer}).filter(Boolean).join(" ");m.audioA=g.map(function(w){return w.audioA}).filter(Boolean)[0]||m.audioA||null}
+        m.image=img||null;var clips=[];g.forEach(function(w){if(w.audio)clips.push(w.audio);(w.audioMore||[]).forEach(function(a){clips.push(a)})});
+        m.audio=clips[0]||null;if(clips.length>1)m.audioMore=clips.slice(1);else delete m.audioMore;
+        m.parts=[].concat.apply([],g.map(function(w){return w.parts||[lmClone(w)]}));
+        return m})
+    })).then(function(out){
+      var prev=ws;lmSet(out);say("Merged "+cnt+" group"+(cnt===1?"":"s")+" of short cards.");
+      showToast("Merged "+cnt+" group"+(cnt===1?"":"s")+" of short cards",function(){lmSet(prev);say("Merge undone.")})
+    }).catch(function(){say("Could not merge (a picture failed to load).")})}
+  function lmUnmerge(){
+    var st=document.getElementById("libUnmergeStatus"),prev=state.words.slice(),out=[],cnt=0;
+    prev.forEach(function(w){if(w.parts&&w.parts.length){cnt++;w.parts.forEach(function(p){out.push(Object.assign({},p))})}else out.push(w)});
+    if(!cnt){if(st)st.textContent="There are no merged cards.";return}
+    lmSet(out);if(st)st.textContent="Removed "+cnt+" merge"+(cnt===1?"":"s")+" · every original card is back.";
+    showToast("Removed "+cnt+" merge"+(cnt===1?"":"s"),function(){lmSet(prev)})}
+  (function(){var a=document.getElementById("libMergeNow"),b=document.getElementById("libUnmergeBtn");if(a)a.addEventListener("click",lmMergeShort);if(b)b.addEventListener("click",lmUnmerge)})();
 
   function renderLibrary(){
     renderFileManager();
@@ -8832,7 +8872,7 @@ function mergeTwo(x,y,d,fid){
   m.last=Object.assign({},a.last||{});
   return {id:m.id+"::"+d,dir:d,c:m,file:fid}}
 function mergeShort(out,d,fid){
-  var N=cfg.minLet>0?cfg.minLet:6;if(cfg.mergeOn===false||out.length<2)return out;
+  var N=cfg.minLet>0?cfg.minLet:6;return out;   // merging is done in the Library now
   function can(x,y){return !!x.c.qa===!!y.c.qa}
   var res=[],i=0,cur;
   while(i<out.length){cur=out[i++];while(cLen(cur.c)<N&&i<out.length&&can(cur,out[i])){cur=mergeTwo(cur,out[i++],d,fid)}res.push(cur)}
